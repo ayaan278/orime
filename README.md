@@ -6,7 +6,7 @@ A calm web app that teaches origami by folding a 3D sheet of paper. This preview
 
 ## Run it
 
-You need Node 22.18 or later.
+You need Node 24 or later.
 
 ```bash
 npm install
@@ -20,6 +20,30 @@ npm test        # checks the paper (no stretching, tearing or passing through it
 npm run build   # type-checks, then builds into dist/
 ```
 
+## Put it on an iPhone
+
+You need a Mac with Apple silicon, macOS 26.6 or later, [Xcode 27](https://developer.apple.com/xcode/system-requirements/) from the Mac App Store, and an iPhone on iOS 17 or later. A free Apple Account is enough. With one, [each install lasts 7 days](https://developer.apple.com/support/compare-memberships), and then you press Run again.
+
+```bash
+npm install
+npm run ios     # builds the app and opens it in Xcode
+```
+
+The first time, in Xcode:
+
+1. Sign in under Xcode > Settings > Apple Accounts.
+2. Click **App** at the top of the left column, then **Signing & Capabilities**, and choose your name as the **Team**.
+3. Plug in the iPhone, and choose it at the top of the window. If it asks for Developer Mode, turn that on in the phone's Settings > Privacy & Security.
+4. Press Run. If the phone won't open the app, trust yourself in Settings > General > VPN & Device Management.
+
+The app works offline. It has no accounts and sends nothing anywhere.
+
+To change it:
+
+- **Name or identifier:** edit `capacitor.config.json`. The web page and the iPhone app both read it.
+- **Icon:** replace `ios/App/App/Assets.xcassets/AppIcon.appiconset/icon.png`, 1024 by 1024 with no transparency. The one there is a placeholder.
+- **Opening screen:** replace `ios/App/App/Assets.xcassets/Splash.imageset/splash.png`, 396 by 396.
+
 ## How it fits together
 
 - `src/models/` holds each model as JSON. Nothing in it knows about the screen.
@@ -27,4 +51,6 @@ npm run build   # type-checks, then builds into dist/
   `guide.ts` works out from the fold itself what to hold and where it goes, so an arrow can't disagree with the paper.
 - `src/viewer/` draws the paper and the arrows with Three.js, and turns a drag on the screen into a point in the fold.
 - `src/player.ts` keeps the place: next, back, replay, and a fold held in the hand.
+- `src/phone.ts` is the only code that knows about the phone. It gives a soft tap when paper meets paper.
+- `ios/` is the iPhone app: [Capacitor](https://capacitorjs.com) around the same web build.
 - `src/sound/` makes the paper sounds from shaped noise. There are no sound files.

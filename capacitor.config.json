@@ -1,0 +1,10 @@
+{
+  "appName": "Orime",
+  "appId": "dev.ayaan278.orime",
+  "webDir": "dist",
+  "backgroundColor": "#c9d5cc",
+  "ios": {
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

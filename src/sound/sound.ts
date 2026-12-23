@@ -21,7 +21,7 @@ export class Sound {
     if (this.muted) return;
     try {
       if (!this.context) this.build();
-      if (this.context!.state === 'suspended') void this.context!.resume().catch(() => {});
+      if (this.context!.state !== 'running') void this.context!.resume().catch(() => {});
     } catch {
       // No sound here. The folding still works.
     }
@@ -36,6 +36,12 @@ export class Sound {
     }
     if (this.context && this.out) this.out.gain.setTargetAtTime(muted ? 0 : 1, this.context.currentTime, 0.02);
     this.wake();
+  }
+
+  /** Stop while the app is out of sight, and carry on when it is back. */
+  rest(hidden: boolean): void {
+    if (hidden) void this.context?.suspend().catch(() => {});
+    else if (this.context) this.wake();
   }
 
   /** How fast the paper is moving, from 0 to 1. Call it on every frame. */
@@ -57,6 +63,9 @@ export class Sound {
   }
 
   private build(): void {
+    // On an iPhone: stay quiet when the silent switch is on, and play over other music without stopping it.
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'ambient';
     const context = new AudioContext();
     this.context = context;
     this.out = new GainNode(context, { gain: 1 });

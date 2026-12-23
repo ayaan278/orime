@@ -3,6 +3,7 @@ import './style.css';
 import { WebGLRenderer } from 'three';
 import type { Model } from './fold/types.ts';
 import butterfly from './models/butterfly.json' with { type: 'json' };
+import { tap } from './phone.ts';
 import { Player } from './player.ts';
 import { Sound } from './sound/sound.ts';
 import { FLIGHT } from './viewer/flight.ts';
@@ -28,7 +29,12 @@ const PEEK = { first: 0.7, every: 2.3, long: 1.3, times: 3, far: 0.17 };
 
 function start(view: View): void {
   const player = new Player(model.steps, view.motions.map((m) => m.closedAt), () => still.matches, (moment, step) => {
-    if (moment === 'press') sound.press(step.type !== 'crease');
+    if (moment === 'press') {
+      sound.press(step.type !== 'crease');
+      // A fold that snapped under the finger has been felt already.
+      if (snapped !== player.step) tap();
+      snapped = -1;
+    }
     if (moment === 'turn') sound.turn();
     if (moment === 'finish') born = now;
   });
@@ -42,6 +48,8 @@ function start(view: View): void {
   let screen = -1;
   let hold: Hold | undefined;
   let turning: { x: number; y: number } | undefined;
+  /** The step that last snapped shut under the finger. */
+  let snapped = -1;
 
   const alive = () => (player.finished ? (still.matches ? 0 : (now - born) / 1000) : undefined);
 
@@ -164,7 +172,11 @@ function start(view: View): void {
       }
       const { t, snap } = view.pull(hold, x, y, player.step);
       player.pull(t);
-      if (snap) letGo(true);
+      if (snap) {
+        snapped = player.step;
+        tap();
+        letGo(true);
+      }
       request();
     } else if (turning) {
       view.stage.orbit((turning.x - e.clientX) * 0.007, (e.clientY - turning.y) * 0.007);
@@ -195,6 +207,13 @@ function start(view: View): void {
     view.stage.resetView();
     request();
   });
+
+  document.addEventListener('visibilitychange', () => {
+    sound.rest(document.hidden);
+    request();
+  });
+  // A phone can take the drawing away while the app is in the background.
+  canvas.addEventListener('webglcontextrestored', request);
 
   new ResizeObserver(() => {
     view.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio, 2));

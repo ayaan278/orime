@@ -25,7 +25,7 @@ Version 2, 23 December 2026. The butterfly has changed from version 1. All 18 sc
 
 ## Milestone 1: butterfly only
 
-Stack: Vite, TypeScript, Three.js. Mobile first. No backend or login.
+Stack: Vite, TypeScript, Three.js, and Capacitor for the iPhone app. Mobile first. No backend or login.
 
 Flow: blank sheet, guided folds, butterfly flutters, tap it to make it fly, fold again
 
@@ -83,9 +83,10 @@ Library, user designs, 3D editor, accounts, payments, app stores
 
 1. ~~Show one simple fold and the collapse~~ Done.
 2. ~~Complete the butterfly~~ Done.
-3. ~~Add arrows, drag, sound and flutter~~ Done, ahead of the paper test. **Stop for review.** This is where the project is now.
+3. ~~Add arrows, drag, sound and flutter~~ Done, ahead of the paper test.
 4. Try the 18 captions on real paper with a beginner, and fix the ones that confuse. Still open.
-5. Test on a phone and fix. Still open.
+5. ~~Test on a phone~~ It drags smoothly on an iPhone in the browser.
+6. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
 
 ## What changed from version 1
 

@@ -18,13 +18,21 @@ body {
   color: var(--ink);
   font: 17px/1.4 'Figtree Variable', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  /* A finger here is folding paper, so nothing gets selected, pulled down or flashed. */
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Clear of the camera when the phone is on its side. */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 header {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: max(18px, env(safe-area-inset-top)) 22px 0;
+  padding: max(18px, calc(env(safe-area-inset-top) + 6px)) 22px 0;
 }
 
 h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
