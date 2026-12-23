@@ -2,17 +2,21 @@
 
 Pick up a sheet. Make something.
 
-A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of five traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
+A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of nine traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
 
 | Model | Level | Steps | When you tap it |
 |---|---|---|---|
+| [Fox](docs/pictures/fox.png) | Easy | 8 | It wags its tail and hops |
+| [Swan](docs/pictures/swan.png) | Easy | 10 | It swims once around |
 | [Boat](docs/pictures/boat.png) | Easy | 14 | It rocks on the water |
+| [Ninja star](docs/pictures/star.png) | Medium | 11, from two sheets | It spins away and comes back |
+| [Dove](docs/pictures/dove.png) | Medium | 11 | It flies once around |
 | [Duck](docs/pictures/duck.png) | Medium | 12 | It waddles once around |
 | [Jumping frog](docs/pictures/frog.png) | Medium | 16 | It jumps away, and comes home |
 | [Butterfly](docs/pictures/butterfly.png) | Medium | 18 | It flies |
 | [Crane](docs/pictures/crane.png) | Hard | 21 | It beats its wings |
 
-![The five finished models](docs/pictures/models.png)
+![The nine finished models](docs/pictures/models.png)
 
 ## Run it
 
@@ -28,7 +32,7 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host` and visit t
 ```bash
 npm test        # checks the paper (no stretching, tearing or passing through itself), the arrows and the drag
 npm run build   # type-checks, then builds into dist/
-npm run models  # works out the boat, duck, frog and crane again, after a change in scripts/models/
+npm run models  # works out every model but the butterfly again, after a change in scripts/models/
 npm run page    # packs the build into one file, orime.html, to send or host
 ```
 
@@ -59,7 +63,7 @@ To change it:
 
 - `brand/` holds the logos, and [says which is for what](brand/README.md).
 - `src/models/` holds each model as JSON. Nothing in it knows about the screen.
-- `scripts/models/` works out the JSON for the boat, duck, frog and crane, because their angles depend on each other and can't be typed by hand.
+- `scripts/models/` works out the JSON for every model but the butterfly, because their angles depend on each other and can't be typed by hand.
 - `src/fold/` follows a model step by step. It works out where the paper is cut into flat pieces, how they stack, and where each one is at any moment.
   `guide.ts` works out from the fold itself what to hold and where it goes, so an arrow can't disagree with the paper.
 - `src/viewer/` draws the paper and the arrows with Three.js, and turns a drag on the screen into a point in the fold.

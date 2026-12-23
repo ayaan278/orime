@@ -31,7 +31,9 @@ export function guideOf(step: Step, motion: Motion): Guide {
   const { start, end } = motion;
   const height = (Math.max(...start.map((p) => p.layer)) + 1) * LAYER_GAP;
   const flat = ([x, y]: Point) => new Vector3(x, y, height);
-  const corners = start.flatMap((p) => p.outline.map((q) => onTable(p.place, q)));
+  // Where one sheet of two turns over, its arrow belongs on that sheet.
+  const mine = step.type === 'turn' && start.length > 1 ? start.filter((_, i) => motion.moves[i]) : start;
+  const corners = mine.flatMap((p) => p.outline.map((q) => onTable(p.place, q)));
   const [xs, ys] = [corners.map((p) => p[0]), corners.map((p) => p[1])];
   return {
     lines: motion.lines.map(([a, b]) => [flat(a), flat(b)]),
@@ -47,6 +49,7 @@ function arrowOf(step: Step): Guide['arrow'] {
     case 'crease': return step.folds[0].fold === 'mountain' ? 'behind' : 'open-again';
     case 'form': return step.arrow ?? 'over';
     case 'turn': return 'turn';
+    case 'place': return 'over';
     case 'pose': return 'open';
     case 'collapse': return 'over';
     case 'fold': return step.folds[0].fold === 'mountain' ? 'behind' : 'over';
@@ -79,13 +82,11 @@ function gripsOf(step: Step, motion: Motion, end?: Piece[]): Grip[] {
   switch (step.type) {
     case 'crease':
     case 'fold':
-      return step.folds.map(({ line, moving, name }) => {
-        const facing = Math.sign(side(line, moving));
-        const mine = (i: number) => step.type === 'crease' || !name || motion.end[i].names.includes(name);
-        return furthest(line, (i, centre) => mine(i) && Math.sign(side(line, centre)) === facing);
-      });
+      return step.folds.map(({ line }, n) => furthest(line, (i) => motion.by![i] === n));
     case 'turn':
       return [furthest(step.axis, (_, centre) => side(step.axis, centre) > -1e-9, 1)];
+    case 'place':
+      return [hold(motion, step.from, motion.moves.flatMap((m, i) => (m ? [i] : [])), onTop)!];
     case 'collapse':
       return step.parts.flatMap(({ hinge }, i) =>
         hinge && !step.parts.find((p) => p.id === hinge.on)!.hinge ? [furthest(hinge.line, (k) => k === i)] : []);

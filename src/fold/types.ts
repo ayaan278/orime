@@ -64,6 +64,8 @@ export interface Body {
   flap?: number;
   /** One point of the open sheet in each piece it takes. The last body without any takes the rest. */
   takes?: Point[];
+  /** How far it rides above its place in the pile, in layers. Read like `turn`, and nothing at the end. */
+  lift?: number[];
   /** Its place in the pile once the step is done, if the model is flat again. 0 is the bottom. */
   stack?: number;
 }
@@ -116,6 +118,20 @@ export interface FormStep extends StepBase {
 export interface TurnStep extends StepBase {
   type: 'turn';
   axis: Line;
+  /** Turn only these pieces, by name. Left out, everything turns. */
+  only?: string[];
+}
+
+/** Pick up one of two sheets and lay it on the other. */
+export interface PlaceStep extends StepBase {
+  type: 'place';
+  /** The pieces that move, by name. */
+  only: string[];
+  /** The middle of what moves, and where that ends up. */
+  from: Point;
+  to: Point;
+  /** How far it turns on the table on the way, in degrees. */
+  spin: number;
 }
 
 /**
@@ -128,7 +144,7 @@ export interface PoseStep extends StepBase {
   turnings: (Turning & { angle: number; flap?: number })[];
 }
 
-export type Step = CreaseStep | FoldStep | CollapseStep | FormStep | TurnStep | PoseStep;
+export type Step = CreaseStep | FoldStep | CollapseStep | FormStep | TurnStep | PlaceStep | PoseStep;
 
 /** How hard a model is to fold in real paper. docs/plan.md says what each one means. */
 export type Level = 'Easy' | 'Medium' | 'Hard';
@@ -139,6 +155,8 @@ export interface Model {
   credit: string;
   /** Colours of the face that is up and the face that is down at the start. */
   paper: { up: string; down: string };
+  /** Colours of a second sheet, for a model that takes two. They lie side by side, and their pieces are named "one" and "two". */
+  second?: { up: string; down: string };
   /** How wide the sheet is, if it isn't square. It is always 1 from bottom to top. */
   width?: number;
   /** Start with a corner towards you, instead of an edge. Everything on the table is measured with the sheet lying like that. */
@@ -149,6 +167,6 @@ export interface Model {
   /** What a tap does then, in a few words. */
   tap: string;
   /** How the finished model comes alive. */
-  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle';
+  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle' | 'glide' | 'soar' | 'wag' | 'spin';
   steps: Step[];
 }

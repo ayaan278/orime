@@ -2,7 +2,7 @@ import {
   BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, FrontSide, Group, type Matrix4, Mesh,
   MeshStandardMaterial, Vector3,
 } from 'three';
-import { seams, type Seam } from '../fold/geometry.ts';
+import { pair, seams, type Seam } from '../fold/geometry.ts';
 import type { Line, Model, Point } from '../fold/types.ts';
 import { Grain } from './grain.ts';
 
@@ -13,17 +13,18 @@ import { Grain } from './grain.ts';
 export class Paper {
   readonly group = new Group();
   readonly grain: Grain;
-  private readonly faces: Mesh<BufferGeometry, MeshStandardMaterial>[];
+  private readonly faces: Mesh<BufferGeometry, MeshStandardMaterial[]>[];
   private outlines: Point[][] = [];
   private seams: Seam[] = [];
 
-  constructor(colours: Model['paper'], width?: number) {
-    this.grain = new Grain(width);
+  constructor(model: Pick<Model, 'paper' | 'second' | 'width'>) {
+    this.grain = new Grain(model);
+    const colours = [model.paper, ...(model.second ? [model.second] : [])];
     const look = { map: this.grain.texture, roughness: 0.95 };
     this.faces = [
       // One face casts for both. It must cast from either side, whichever way the paper is turned.
-      new Mesh(new BufferGeometry(), new MeshStandardMaterial({ ...look, color: new Color(colours.up), side: FrontSide, shadowSide: DoubleSide })),
-      new Mesh(new BufferGeometry(), new MeshStandardMaterial({ ...look, color: new Color(colours.down), side: BackSide })),
+      new Mesh(new BufferGeometry(), colours.map(({ up }) => new MeshStandardMaterial({ ...look, color: new Color(up), side: FrontSide, shadowSide: DoubleSide }))),
+      new Mesh(new BufferGeometry(), colours.map(({ down }) => new MeshStandardMaterial({ ...look, color: new Color(down), side: BackSide }))),
     ];
     this.faces[0].castShadow = true;
     for (const face of this.faces) {
@@ -88,12 +89,19 @@ export class Paper {
     geometry.setAttribute('position', moving());
     geometry.setAttribute('normal', moving());
     geometry.setAttribute('uv', new BufferAttribute(new Float32Array(corners.flat(2)), 2));
+    // Each sheet is drawn in its own colours.
+    const edge = pair()[1][0][0];
+    const second = this.faces[0].material.length > 1;
+    const triangles: number[][] = [[], []];
     let first = 0;
-    geometry.setIndex(corners.flatMap((outline) => {
-      const at = first;
+    for (const outline of corners) {
+      const mine = triangles[second && outline[0][0] > edge - 1e-6 ? 1 : 0];
+      for (let i = 1; i < outline.length - 1; i++) mine.push(first, first + i, first + i + 1);
       first += outline.length;
-      return outline.slice(2).flatMap((_, i) => [at, at + i + 1, at + i + 2]);
-    }));
+    }
+    geometry.setIndex(triangles.flat());
+    geometry.addGroup(0, triangles[0].length, 0);
+    if (second) geometry.addGroup(triangles[0].length, triangles[1].length, 1);
     this.faces[0].geometry.dispose();
     for (const face of this.faces) face.geometry = geometry;
   }

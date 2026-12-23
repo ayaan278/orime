@@ -14,13 +14,13 @@ export class Water {
     this.pool = new Mesh(new CircleGeometry(1, 64), new MeshBasicMaterial({ color: '#8fb4bd', alphaMap: soft(), transparent: true, depthWrite: false }));
     this.rings = Array.from({ length: RINGS }, () =>
       new Mesh(new RingGeometry(0.985, 1, 96), new MeshBasicMaterial({ color: '#f3f8f6', transparent: true, depthWrite: false })));
-    this.rings.forEach((ring) => ring.position.setZ(0.001));
     this.group.add(this.pool, ...this.rings);
     this.group.visible = false;
   }
 
-  /** @param seconds since the boat was set down. Leave it out to hide the water. */
-  draw(home: Vector3, size: number, seconds?: number): void {
+  /** @param seconds since the boat was set down. Leave it out to hide the water.
+   * @param boat where the model is now. The rings spread from there. */
+  draw(home: Vector3, size: number, seconds?: number, boat = home): void {
     this.group.visible = seconds !== undefined;
     if (seconds === undefined) return;
     const shown = Math.min(1, seconds === 0 ? 1 : seconds / 0.8);
@@ -30,6 +30,7 @@ export class Water {
     this.rings.forEach((ring, i) => {
       const age = ((seconds / SPREAD + i / RINGS) % 1);
       const calm = Math.max(0, 1 - seconds / 15);
+      ring.position.set(boat.x - home.x, boat.y - home.y, 0.001);
       ring.scale.set(size * (0.55 + 0.5 * age), size * (0.28 + 0.5 * age), 1);
       ring.material.opacity = 0.55 * shown * calm * Math.sin(Math.PI * age) ** 1.5;
     });

@@ -29,7 +29,7 @@ const SNAP = 0.14;
 const TOGETHER = 16;
 
 /** How far down the camera comes for each finished model. A boat shows its side, a frog its back. */
-const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8 };
+const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8, glide: 0.9, soar: 0.45, wag: 1, spin: 0 };
 
 /** Shows any model at any moment. It only reads the step data. */
 export class View {
@@ -58,7 +58,7 @@ export class View {
   constructor(renderer: WebGLRenderer, model: Model) {
     this.renderer = renderer;
     this.stage = new Stage(renderer);
-    this.paper = new Paper(model.paper, model.width);
+    this.paper = new Paper(model);
     this.motions = follow(model);
     this.life = LIVES[model.ending];
     this.guides = this.motions.map((m, i) => guideOf(model.steps[i], m));
@@ -86,7 +86,7 @@ export class View {
     this.low = [...model.steps.map(() => 0), LOW[model.ending]];
     this.low[last] = this.low[last + 1];
     this.stage.scene.add(this.paper.group, this.drawing.group);
-    if (model.ending === 'float') {
+    if (model.ending === 'float' || model.ending === 'glide') {
       this.water = new Water();
       this.stage.scene.add(this.water.group);
     }
@@ -112,7 +112,7 @@ export class View {
     const arrived = this.stage.look(goal, jump ? undefined : passed);
     const places = this.places(step, t, alive);
     this.paper.draw(motion.outlines, places, this.creases[t >= motion.closedAt ? step + 1 : step], motion.curled);
-    this.water?.draw(this.home, this.span, alive);
+    this.water?.draw(this.home, this.span, alive, alive === undefined ? undefined : this.home.clone().applyMatrix4(this.life.at(alive, this.home).place));
     const grips = guide > 0 ? this.guides[step].grips.map((g) => place(places[g.piece], g.at)) : [];
     this.drawing.draw(this.guides[step], grips, this.stage.camera.position, this.stage.pixel, guide);
     this.renderer.render(this.stage.scene, this.stage.camera);

@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 3, 23 December 2026. There are now five models and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 4, 23 December 2026. There are now nine models and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -84,6 +84,26 @@ Where the screen and real paper differ:
 
 Sources: the boat from [d.origami](https://webspace.science.uu.nl/~bodla101/d.origami/traditional/boat.html) and [origami.guide](https://origami.guide/origami-vehicles/origami-boats/traditional-origami-boat/), the frog from [origami.me](https://origami.me/jumping-frog/) and [Kids Web Japan](https://web-japan.org/kidsweb/virtual/origami/exploring02i.html), the duck from [origami.me](https://origami.me/duck), and the crane from [origami.me](https://origami.me/crane/). Orime uses its own words, drawings and proportions.
 
+## Milestone 3: ninja star, swan, fox and dove
+
+Ayaan asked for these four on 23 December. The star is the one model that finishes flat, because he named it.
+
+| Model | Level | Steps | Sheet | Hardest step | Comes alive |
+|---|---|---|---|---|---|
+| Fox | Easy | 8 | Square, coloured side down | 7, open the middle flap for the face | Wags its tail and hops |
+| Swan | Easy | 10 | Square, white side down | 8, pull the neck up | Swims once around |
+| Ninja star | Medium | 11 | Two squares, best in two colours | 9 and 11, slide the tips under | Spins away and comes back |
+| Dove | Medium | 11 | Square, white side down | 6 and 8, push a point down inside | Flies once around |
+
+Where they differ from the published ones, or from real paper:
+
+- **Swan:** the neck and head are pulled up from folds that already exist, so the fold itself moves. The duck pushes its neck and head up inside instead. The swan also has a long neck, a shorter body and a tail that points up.
+- **Fox:** the common flat fox face was left out because it is 2D. This one sits up. Most sources call it traditional. Origami.me credits Mitsuo Okuda with a version of it, so check this before the app is sold.
+- **Dove:** the head and tail are pushed in before the wings go up. The published order is wings first, which would make the wings bump into each other on screen. The result is the same.
+- **Ninja star:** the two units are mirror images, so both sheets fold side by side. On screen each tip rolls over and slides under the edge. In real paper you may need to lift the edge a little. Its layers look a bit thicker than real paper.
+
+Sources: the star from [origami.me](https://origami.me/ninja-star/), the swan from [origami.me](https://origami.me/swan/), the fox from [make-origami.com](https://make-origami.com/traditional-origami-fox) and [origami.me](https://origami.me/fox/), and the dove from [make-origami.com](https://make-origami.com/origami-dove/). The [Gilad Origami database](https://giladorigami.com/origami-database/Fox+Traditional) lists a traditional fox in many books. Only the order of folds comes from them. Their drawings, photos and wording are theirs, so Orime uses its own.
+
 ## Technical rules
 
 - Store the model as JSON steps, separate from the viewer
@@ -93,6 +113,7 @@ Sources: the boat from [d.origami](https://webspace.science.uu.nl/~bodla101/d.or
   - **collapse**: the parts, the crease each one hangs from, and how far it runs ahead of the others
   - **turn**: the line the model turns over. An open sheet curls over like a page, so both sides stay in view. A folded model turns in one piece.
   - **form**: several folds at once on a model that is already folded. It splits into bodies that hang from each other, and each turns by its own list of angles. It may leave the model standing. `bends` are soft lines that leave no mark.
+  - **place**: pick up one of two sheets, turn it on the table, and lay it on the other
   - **pose**: the last shaping, where the model stops being flat, and how far each wing can beat
 - Arrows, fold lines and drag paths are worked out from the fold, never stored
 - Allow a future "photo" step type for user designs
@@ -118,7 +139,8 @@ Search and collections, user designs, 3D editor, accounts, payments, app stores
 4. Try the 18 captions on real paper with a beginner, and fix the ones that confuse. Still open.
 5. ~~Test on a phone~~ It drags smoothly on an iPhone in the browser.
 6. ~~Add a boat, a duck, a frog and a crane, with a screen to choose~~ Done, on screen only. None of their captions has been tried on real paper.
-7. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
+7. ~~Add a ninja star, a swan, a fox and a dove~~ Done, on screen only.
+8. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
 
 ## What changed from version 1
 

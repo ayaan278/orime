@@ -144,6 +144,83 @@ function waddle(seconds: number, home: Vector3): Living {
   return { swing: step, place };
 }
 
+const SWIM = 11;
+const LOOP = 0.17;
+
+/** Once around in `long` seconds, setting off gently and slowing down before the end. Facing left, it turns to its right. */
+function round(seconds: number, long: number, radius: number, home: Vector3): { gone: number; busy: number; at: Matrix4 } {
+  const s = Math.min(long, Math.max(0, seconds));
+  const gone = s / long - Math.sin((2 * Math.PI * s) / long) / (2 * Math.PI);
+  const turned = -2 * Math.PI * gone;
+  const at = new Matrix4()
+    .makeTranslation(home.x - radius * Math.sin(-turned), home.y + radius * (1 - Math.cos(turned)), 0)
+    .multiply(new Matrix4().makeRotationZ(turned));
+  return { gone, busy: smooth(s / 1.2) * smooth((long - s) / 1.6), at };
+}
+const back = (home: Vector3) => new Matrix4().makeTranslation(-home.x, -home.y, 0);
+
+/** The swan swims once around the pool, rocking a little. */
+function glide(seconds: number, home: Vector3): Living {
+  const { busy, at } = round(seconds, SWIM, LOOP, home);
+  const place = at
+    .multiply(new Matrix4().makeTranslation(0, 0, 0.006 * Math.sin(2.6 * seconds) * busy))
+    .multiply(new Matrix4().makeRotationY(0.035 * Math.sin(2.1 * seconds) * busy))
+    .multiply(new Matrix4().makeRotationX(0.03 * Math.sin(1.6 * seconds) * busy))
+    .multiply(back(home));
+  return { swing: 0, place };
+}
+
+const SOAR = 8;
+
+/** The dove takes off, flies once around with a few beats at a time, and lands where it stood. */
+function soar(seconds: number, home: Vector3): Living {
+  const s = Math.min(SOAR, Math.max(0, seconds));
+  const { busy, at } = round(s, SOAR, 0.24, home);
+  const high = 0.3 * smooth(s / 2.4) * smooth((SOAR - s) / 2.6);
+  // Beats hard to climb and to land, and rests its wings in between.
+  const beat = busy * (0.55 + 0.45 * Math.cos((4 * Math.PI * s) / SOAR));
+  const swing = -Math.sin(2 * Math.PI * 1.9 * s) * beat;
+  const place = at
+    .multiply(new Matrix4().makeTranslation(0, 0, high + 0.02 * high * swing))
+    .multiply(new Matrix4().makeRotationX(-0.28 * smooth(high / 0.3)))
+    .multiply(new Matrix4().makeRotationY(0.16 * Math.sin((2 * Math.PI * s) / SOAR) * smooth(high / 0.1)))
+    .multiply(back(home));
+  return { swing, place };
+}
+
+const PLAY = 5.2;
+
+/** The fox wags its tail, looks one way and the other, and gives a small hop. */
+function wag(seconds: number, home: Vector3): Living {
+  const s = Math.min(PLAY, Math.max(0, seconds));
+  const busy = smooth(s / 0.4) * smooth((PLAY - s) / 0.9);
+  const swing = Math.sin(2 * Math.PI * 1.7 * s) * busy;
+  const look = 0.3 * Math.sin((2 * Math.PI * s) / PLAY) * busy;
+  const air = (s - 2.35) / 0.42;
+  const hop = air > 0 && air < 1 ? 0.07 * 4 * air * (1 - air) : 0;
+  const place = new Matrix4()
+    .makeTranslation(home.x, home.y, hop)
+    .multiply(new Matrix4().makeRotationZ(look))
+    .multiply(back(home));
+  return { swing, place };
+}
+
+const THROW = 5.5;
+
+/** The star spins up from the table, sails out and comes back like a boomerang. */
+function spin(seconds: number, home: Vector3): Living {
+  const s = Math.min(THROW, Math.max(0, seconds));
+  const gone = s / THROW - Math.sin((2 * Math.PI * s) / THROW) / (2 * Math.PI);
+  const high = smooth(s / 1.1) * smooth((THROW - s) / 1.3);
+  const out = Math.sin(Math.PI * gone) ** 2;
+  const place = new Matrix4()
+    .makeTranslation(home.x + 0.07 * Math.sin(2 * Math.PI * gone) * high, home.y + 0.17 * out, 0.12 * high)
+    .multiply(new Matrix4().makeRotationX(0.32 * high * Math.cos(2 * Math.PI * gone)))
+    .multiply(new Matrix4().makeRotationZ(-2 * Math.PI * 7 * gone))
+    .multiply(back(home));
+  return { swing: 0, place };
+}
+
 /** How each kind of model comes alive, and for how many seconds. */
 export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, home: Vector3): Living }> = {
   fly: { long: FLIGHT, at: fly },
@@ -151,4 +228,8 @@ export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, 
   waddle: { long: WALK, at: waddle },
   hop: { long: JUMP * JUMPS.length, at: hop },
   flap: { long: BEATING, at: flap },
+  glide: { long: SWIM, at: glide },
+  soar: { long: SOAR, at: soar },
+  wag: { long: PLAY, at: wag },
+  spin: { long: THROW, at: spin },
 };

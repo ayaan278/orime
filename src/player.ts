@@ -1,7 +1,7 @@
 import type { Step } from './fold/types.ts';
 
 const DURATION: Record<Step['type'], number> = {
-  crease: 2900, fold: 2100, collapse: 3400, form: 3200, turn: 2300, pose: 2900,
+  crease: 2900, fold: 2100, collapse: 3400, form: 3200, turn: 2300, place: 2500, pose: 2900,
 };
 const BACK_SPEED = 1.6;
 const REWIND_SPEED = 7;
@@ -200,7 +200,7 @@ export class Player {
   private reach(t: number): void {
     const step = this.steps[this.step];
     const closed = this.closedAt[this.step];
-    if (step.type !== 'turn' && step.type !== 'pose' && this.t < closed && t >= closed) this.tell('press');
+    if (step.type !== 'turn' && step.type !== 'place' && step.type !== 'pose' && this.t < closed && t >= closed) this.tell('press');
     this.t = t;
   }
 

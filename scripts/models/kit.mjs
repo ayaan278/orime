@@ -15,7 +15,7 @@ export class Kit {
     this.steps = [];
   }
   state() {
-    if (!this.steps.length) return [blank(this.meta)];
+    if (!this.steps.length) return blank(this.meta);
     const m = follow({ ...this.meta, steps: this.steps });
     return m.at(-1).end;
   }
@@ -62,6 +62,7 @@ export class Kit {
       ...b,
       ...(b.line ? { line: b.line.map(rp), rises: rp(b.rises) } : {}),
       ...(Array.isArray(b.turn) ? { turn: b.turn.map((v) => r(v, 5)) } : {}),
+      ...(b.lift ? { lift: b.lift.map((v) => r(v, 3)) } : {}),
       ...(pick ? { takes: got[i] } : virtual ? { takes: [] } : {}),
     }));
     bodies.forEach((b, i) => {

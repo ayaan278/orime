@@ -1,6 +1,6 @@
 import { Matrix4, Vector3 } from 'three';
-import { overlap, seams, sheet, side, split } from './geometry.ts';
-import type { Body, CollapseStep, Direction, Fold, FormStep, Line, Model, Point, PoseStep, Step, TurnStep, Turning } from './types.ts';
+import { overlap, seams, sheets, side, split } from './geometry.ts';
+import type { Body, CollapseStep, Direction, Fold, FormStep, Line, Model, Point, PlaceStep, PoseStep, Step, TurnStep, Turning } from './types.ts';
 
 /** Gap between stacked layers, as a share of the sheet's width. Enough to stop flicker. */
 export const LAYER_GAP = 0.0004;
@@ -31,6 +31,8 @@ export interface Motion {
   moves: boolean[];
   /** Where the folds lie on the table, for a dashed line. */
   lines: Line[];
+  /** Which fold of the step moves each piece, by its place in the list. */
+  by?: number[];
   /** The pieces are strips of one curling sheet, so shade across their joins. */
   curled?: boolean;
   /** The finished model with its wings swung by -1 to 1. */
@@ -45,17 +47,17 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const up = (z: number) => new Matrix4().makeTranslation(0, 0, z);
 const open = (outline: Point[]): Piece => ({ outline, place: new Matrix4(), layer: 0, names: [] });
 
-/** The sheet before the first fold. */
-export function blank({ width = 1, diamond }: Pick<Model, 'width' | 'diamond'>): Piece {
+/** The paper before the first fold: one sheet, or two. */
+export function blank({ width = 1, diamond, second }: Pick<Model, 'width' | 'diamond' | 'second'>): Piece[] {
   const place = diamond
     ? new Matrix4().makeTranslation(width / 2, 0.5, 0).multiply(new Matrix4().makeRotationZ(Math.PI / 4)).multiply(new Matrix4().makeTranslation(-width / 2, -0.5, 0))
     : new Matrix4();
-  return { ...open(sheet(width)), place };
+  return sheets({ width, second }).map((outline, i) => ({ ...open(outline), place, names: second ? [['one', 'two'][i]] : [] }));
 }
 
 /** Follow a whole model from the blank sheet. Each step starts from the paper the last one left. */
 export function follow(model: Model): Motion[] {
-  let now: Piece[] = [blank(model)];
+  let now: Piece[] = blank(model);
   return model.steps.map((step) => {
     try {
       const motion = motionOf(step, now);
@@ -74,6 +76,7 @@ function motionOf(step: Step, from: Piece[]): Motion {
     case 'collapse': return collapse(step, from);
     case 'form': return form(step, from);
     case 'turn': return turnOver(step, from);
+    case 'place': return lay(step, from);
     case 'pose': return shape(step, from);
   }
 }
@@ -152,6 +155,7 @@ function folding(folds: Fold[], from: Piece[]): Omit<Motion, 'pose' | 'closedAt'
     lines,
     start: from,
     moves: pieces.map((p) => Boolean(p.fold)),
+    by: pieces.map((p) => (p.fold ? folds.indexOf(p.fold) : -1)),
     end,
     closed(p) {
       return rest(pieces, pieces.map((piece, i) => {
@@ -167,9 +171,10 @@ function folding(folds: Fold[], from: Piece[]): Omit<Motion, 'pose' | 'closedAt'
   };
 }
 
-function turnOver({ axis }: TurnStep, from: Piece[]): Motion {
+function turnOver({ axis, only }: TurnStep, from: Piece[]): Motion {
   if (from.length === 1) return curlOver(axis, from[0]);
-  const top = Math.max(...from.map((p) => p.layer));
+  const turns = from.map((piece) => canMove(piece, { only }));
+  const top = Math.max(...from.filter((_, i) => turns[i]).map((p) => p.layer));
   const over = (angle: number) => around(axis, angle);
   return {
     outlines: from.map((p) => p.outline),
@@ -177,11 +182,44 @@ function turnOver({ axis }: TurnStep, from: Piece[]): Motion {
     lines: [],
     closedAt: 1,
     start: from,
-    moves: from.map(() => true),
-    end: from.map((p) => ({ ...p, place: over(Math.PI).multiply(p.place), layer: top - p.layer })),
+    moves: turns,
+    end: from.map((p, i) => (turns[i] ? { ...p, place: over(Math.PI).multiply(p.place), layer: top - p.layer } : p)),
     pose(t) {
       const p = smooth(clamp(t));
-      return rest(from, from.map((piece) => over(p * Math.PI).multiply(up(piece.layer * LAYER_GAP)).multiply(piece.place)));
+      const flat = from.map((piece) => up(piece.layer * LAYER_GAP).multiply(piece.place));
+      if (turns.every(Boolean)) return rest(from, flat.map((m) => over(p * Math.PI).multiply(m)));
+      // The other sheet stays on the table, so only this one is lifted.
+      const mine = from.filter((_, i) => turns[i]);
+      const turned = rest(mine, flat.filter((_, i) => turns[i]).map((m) => over(p * Math.PI).multiply(m)));
+      return flat.map((m, i) => (turns[i] ? turned.shift()! : m));
+    },
+  };
+}
+
+/** How high a sheet is carried on its way to the other. */
+const CARRY = 0.16;
+
+/** Pick up one sheet, bring it over, and lay it on top. */
+function lay({ only, from: here, to, spin }: PlaceStep, from: Piece[]): Motion {
+  const moves = from.map((piece) => canMove(piece, { only }));
+  const under = Math.max(...from.filter((_, i) => !moves[i]).map((p) => p.layer)) + 1;
+  const carried = (p: number) => new Matrix4()
+    .makeTranslation(mix(here[0], to[0], p), mix(here[1], to[1], p), 0)
+    .multiply(new Matrix4().makeRotationZ((p * spin * Math.PI) / 180))
+    .multiply(new Matrix4().makeTranslation(-here[0], -here[1], 0));
+  return {
+    outlines: from.map((p) => p.outline),
+    creases: [],
+    lines: [],
+    closedAt: 1,
+    start: from,
+    moves,
+    end: from.map((p, i) => (moves[i] ? { ...p, place: carried(1).multiply(p.place), layer: p.layer + under } : p)),
+    pose(t) {
+      const p = smooth(clamp(t));
+      return from.map((piece, i) => (moves[i]
+        ? up((piece.layer + under * p) * LAYER_GAP + CARRY * 4 * p * (1 - p)).multiply(carried(p)).multiply(piece.place)
+        : up(piece.layer * LAYER_GAP).multiply(piece.place)));
     },
   };
 }
@@ -374,12 +412,13 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: For
     const places = turned(p, swing);
     // Layers change sides while their body stands on edge, not before.
     const over = bodies.map((b) => (Math.abs(Math.abs(turnAt(b, 1)) - Math.PI) < 1e-6 ? Math.abs(turnAt(b, p)) / Math.PI : p));
+    const lifted = bodies.map((b) => (b.lift ? between(b.lift, p) : 0));
     return rest(pieces, pieces.map((piece, i) => {
       const first = piece.layer - level[0];
       const last = flat ? (layers[i] - level[1]) * facing[body[i]] : first;
       return up(mix(...level, p) * LAYER_GAP)
         .multiply(places[body[i]])
-        .multiply(up(mix(first, last, over[body[i]]) * LAYER_GAP))
+        .multiply(up((mix(first, last, over[body[i]]) + facing[body[i]] * lifted[body[i]]) * LAYER_GAP))
         .multiply(piece.place);
     }));
   };
