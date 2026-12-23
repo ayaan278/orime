@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { side } from './geometry.ts';
-import { LAYER_GAP, onTable, type Motion, type Piece } from './motion.ts';
+import { onTable, type Motion, type Piece } from './motion.ts';
 import type { Line, Point, Step } from './types.ts';
 
 /** A corner or edge to take hold of. */
@@ -29,7 +29,7 @@ const SAMPLES = 48;
 
 export function guideOf(step: Step, motion: Motion): Guide {
   const { start, end } = motion;
-  const height = (Math.max(...start.map((p) => p.layer)) + 1) * LAYER_GAP;
+  const height = (Math.max(...start.map((p) => p.layer)) + 1) * motion.gap;
   const flat = ([x, y]: Point) => new Vector3(x, y, height);
   // Where one sheet of two turns over, its arrow belongs on that sheet.
   const mine = step.type === 'turn' && start.length > 1 ? start.filter((_, i) => motion.moves[i]) : start;

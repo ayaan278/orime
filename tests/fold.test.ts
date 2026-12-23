@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Matrix4, Vector3 } from 'three';
 import { area, overlap, seams, sheets, side } from '../src/fold/geometry.ts';
-import { LAYER_GAP, follow, onTable, type Motion } from '../src/fold/motion.ts';
+import { follow, onTable, type Motion } from '../src/fold/motion.ts';
 import type { Model, Point } from '../src/fold/types.ts';
 import { models } from '../src/models/index.ts';
 
@@ -14,10 +14,10 @@ for (const [id, model] of Object.entries(models)) check(id, model, follow(model)
 
 function check(id: string, model: Model, motions: Motion[]): void {
   model.steps.forEach((step, n) => {
-    const { outlines, pose, end } = motions[n];
+    const { outlines, pose, end, gap } = motions[n];
     const name = `${id} ${n + 1} ${step.id}`;
     const deepest = 1 + Math.max(...end.map((p) => p.layer), ...(n ? motions[n - 1].end.map((p) => p.layer) : [0]));
-    const slack = 2 * deepest * LAYER_GAP;
+    const slack = 2 * deepest * gap;
   
     test(`${name}: the pieces make exactly one sheet`, () => {
       for (const o of outlines) assert.ok(area(o) > 1e-6, 'every piece is a real shape and runs anticlockwise');
@@ -55,7 +55,7 @@ function check(id: string, model: Model, motions: Motion[]): void {
         const ms = pose(t);
         const back = ms.map((m) => m.clone().invert());
         outlines.forEach((a, i) => outlines.forEach((b, j) => {
-          if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j]), `${i} cuts ${j} at t=${t}`);
+          if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j], gap), `${i} cuts ${j} at t=${t}`);
         }));
       }
     });
@@ -96,15 +96,15 @@ for (const [id, model] of Object.entries(models)) {
   if (!['fly', 'flap', 'soar', 'wag'].includes(model.ending)) continue;
   test(`${id}: what beats or wags can go all the way without tearing, touching or leaving the table`, () => {
     const last = follow(model).at(-1)!;
-    const { outlines, flap, end } = last;
-    const slack = 2 * (1 + Math.max(...end.map((p) => p.layer))) * LAYER_GAP;
+    const { outlines, flap, end, gap } = last;
+    const slack = 2 * (1 + Math.max(...end.map((p) => p.layer))) * gap;
     const joins = seams(outlines);
     for (let swing = -1; swing <= 1.001; swing += 0.05) {
       const ms = flap!(swing);
       const back = ms.map((m) => m.clone().invert());
       for (const { a, b, edge } of joins) for (const p of edge) assert.ok(at(ms[a], p).distanceTo(at(ms[b], p)) <= slack);
       outlines.forEach((a, i) => outlines.forEach((b, j) => {
-        if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j]), `${i} cuts ${j} at ${swing.toFixed(2)}`);
+        if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j], gap), `${i} cuts ${j} at ${swing.toFixed(2)}`);
         if (j === 0) for (const p of a) assert.ok(at(ms[i], p).z > -1e-9);
       }));
     }
@@ -172,10 +172,10 @@ function contains(o: Point[], p: Point): boolean {
 }
 
 /** Where two piles meet, their edges may rub by a few layers of paper. That is well under a pixel, and not a hole. */
-const RUB = 8 * LAYER_GAP;
+const RUB = 8;
 
 /** Does an edge of a cross the face of b? */
-function pierces(a: Point[], ma: Matrix4, b: Point[], intoB: Matrix4): boolean {
+function pierces(a: Point[], ma: Matrix4, b: Point[], intoB: Matrix4, gap: number): boolean {
   const o = inset(a).map((p) => at(ma, p).applyMatrix4(intoB));
   return o.some((p, i) => {
     const q = o[(i + 1) % o.length];
@@ -184,7 +184,7 @@ function pierces(a: Point[], ma: Matrix4, b: Point[], intoB: Matrix4): boolean {
     const hit: Point = [p.x + s * (q.x - p.x), p.y + s * (q.y - p.y)];
     return contains(inset(b), hit) && b.every((c, k) => {
       const d = b[(k + 1) % b.length];
-      return side([c, d], hit) / Math.hypot(d[0] - c[0], d[1] - c[1]) > RUB;
+      return side([c, d], hit) / Math.hypot(d[0] - c[0], d[1] - c[1]) > RUB * gap;
     });
   });
 }

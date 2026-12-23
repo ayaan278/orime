@@ -1,9 +1,11 @@
 import { Matrix4, Vector3 } from 'three';
-import { overlap, seams, sheets, side, split } from './geometry.ts';
+import { PAIR, overlap, seams, sheets, side, split } from './geometry.ts';
 import type { Body, CollapseStep, Direction, Fold, FormStep, Line, Model, Point, PlaceStep, PoseStep, Step, TurnStep, Turning } from './types.ts';
 
 /** Gap between stacked layers, as a share of the sheet's width. Enough to stop flicker. */
 export const LAYER_GAP = 0.0004;
+/** Two sheets are drawn at about half the size of one, and end up in a much taller pile, so their paper is thinner. */
+export const gapOf = ({ second }: Pick<Model, 'second'>): number => LAYER_GAP * (second ? PAIR * 0.65 : 1);
 
 /** A flat piece of paper between creases. Pieces turn, they never bend or stretch. */
 export interface Piece {
@@ -25,6 +27,8 @@ export interface Motion {
   creases: Line[];
   /** The moment the fold is fully closed. The marks appear then, while the paper is at rest. */
   closedAt: number;
+  /** The space between two layers. */
+  gap: number;
   /** The paper as this step finds it. */
   start: Piece[];
   /** Which of the pieces move. */
@@ -57,10 +61,11 @@ export function blank({ width = 1, diamond, second }: Pick<Model, 'width' | 'dia
 
 /** Follow a whole model from the blank sheet. Each step starts from the paper the last one left. */
 export function follow(model: Model): Motion[] {
+  const gap = gapOf(model);
   let now: Piece[] = blank(model);
   return model.steps.map((step) => {
     try {
-      const motion = motionOf(step, now);
+      const motion = { ...motionOf(step, now, gap), gap };
       now = motion.end;
       return motion;
     } catch (error) {
@@ -69,15 +74,18 @@ export function follow(model: Model): Motion[] {
   });
 }
 
-function motionOf(step: Step, from: Piece[]): Motion {
+/** A motion before it knows how thick its paper is. */
+type Move = Omit<Motion, 'gap'>;
+
+function motionOf(step: Step, from: Piece[], gap: number): Move {
   switch (step.type) {
-    case 'crease': return foldAndOpen(step.folds, from);
-    case 'fold': return foldFlat(step.folds, from);
-    case 'collapse': return collapse(step, from);
-    case 'form': return form(step, from);
-    case 'turn': return turnOver(step, from);
-    case 'place': return lay(step, from);
-    case 'pose': return shape(step, from);
+    case 'crease': return foldAndOpen(step.folds, from, gap);
+    case 'fold': return foldFlat(step.folds, from, gap);
+    case 'collapse': return collapse(step, from, gap);
+    case 'form': return form(step, from, gap);
+    case 'turn': return turnOver(step, from, gap);
+    case 'place': return lay(step, from, gap);
+    case 'pose': return shape(step, from, gap);
   }
 }
 
@@ -90,8 +98,8 @@ function creaseProgress(t: number): number {
   return 1 - smooth((t - 0.6) / 0.4);
 }
 
-function foldAndOpen(folds: Fold[], from: Piece[]): Motion {
-  const { closed, ...motion } = folding(folds, from);
+function foldAndOpen(folds: Fold[], from: Piece[], gap: number): Move {
+  const { closed, ...motion } = folding(folds, from, gap);
   return {
     ...motion,
     pose: (t) => closed(creaseProgress(clamp(t))),
@@ -101,13 +109,13 @@ function foldAndOpen(folds: Fold[], from: Piece[]): Motion {
   };
 }
 
-function foldFlat(folds: Fold[], from: Piece[]): Motion {
-  const { closed, ...motion } = folding(folds, from);
+function foldFlat(folds: Fold[], from: Piece[], gap: number): Move {
+  const { closed, ...motion } = folding(folds, from, gap);
   return { ...motion, pose: (t) => closed(smooth(clamp(t))), closedAt: 1 };
 }
 
 /** Cuts the paper along the folds. `closed` says where everything is, from 0 (not folded) to 1 (flat again). */
-function folding(folds: Fold[], from: Piece[]): Omit<Motion, 'pose' | 'closedAt'> & { closed(p: number): Matrix4[] } {
+function folding(folds: Fold[], from: Piece[], gap: number): Omit<Move, 'pose' | 'closedAt'> & { closed(p: number): Matrix4[] } {
   let pieces: (Piece & { fold?: Fold })[] = from;
   const creases: Line[] = [];
   const lines: Line[] = [];
@@ -159,19 +167,19 @@ function folding(folds: Fold[], from: Piece[]): Omit<Motion, 'pose' | 'closedAt'
     end,
     closed(p) {
       return rest(pieces, pieces.map((piece, i) => {
-        if (!piece.fold) return up(mix(piece.layer, end[i].layer, p) * LAYER_GAP).multiply(piece.place);
+        if (!piece.fold) return up(mix(piece.layer, end[i].layer, p) * gap).multiply(piece.place);
         const h = hinge.get(piece.fold)!;
         // Layers are spaced along the turning paper, not straight up, so they stay apart at every angle.
-        return up(h * LAYER_GAP)
+        return up(h * gap)
           .multiply(turning(piece.fold, p * Math.PI))
-          .multiply(up(mix(piece.layer - h, h - end[i].layer, p) * LAYER_GAP))
+          .multiply(up(mix(piece.layer - h, h - end[i].layer, p) * gap))
           .multiply(piece.place);
       }));
     },
   };
 }
 
-function turnOver({ axis, only }: TurnStep, from: Piece[]): Motion {
+function turnOver({ axis, only }: TurnStep, from: Piece[], gap: number): Move {
   if (from.length === 1) return curlOver(axis, from[0]);
   const turns = from.map((piece) => canMove(piece, { only }));
   const top = Math.max(...from.filter((_, i) => turns[i]).map((p) => p.layer));
@@ -186,7 +194,7 @@ function turnOver({ axis, only }: TurnStep, from: Piece[]): Motion {
     end: from.map((p, i) => (turns[i] ? { ...p, place: over(Math.PI).multiply(p.place), layer: top - p.layer } : p)),
     pose(t) {
       const p = smooth(clamp(t));
-      const flat = from.map((piece) => up(piece.layer * LAYER_GAP).multiply(piece.place));
+      const flat = from.map((piece) => up(piece.layer * gap).multiply(piece.place));
       if (turns.every(Boolean)) return rest(from, flat.map((m) => over(p * Math.PI).multiply(m)));
       // The other sheet stays on the table, so only this one is lifted.
       const mine = from.filter((_, i) => turns[i]);
@@ -200,7 +208,7 @@ function turnOver({ axis, only }: TurnStep, from: Piece[]): Motion {
 const CARRY = 0.16;
 
 /** Pick up one sheet, bring it over, and lay it on top. */
-function lay({ only, from: here, to, spin }: PlaceStep, from: Piece[]): Motion {
+function lay({ only, from: here, to, spin }: PlaceStep, from: Piece[], gap: number): Move {
   const moves = from.map((piece) => canMove(piece, { only }));
   const under = Math.max(...from.filter((_, i) => !moves[i]).map((p) => p.layer)) + 1;
   const carried = (p: number) => new Matrix4()
@@ -218,8 +226,8 @@ function lay({ only, from: here, to, spin }: PlaceStep, from: Piece[]): Motion {
     pose(t) {
       const p = smooth(clamp(t));
       return from.map((piece, i) => (moves[i]
-        ? up((piece.layer + under * p) * LAYER_GAP + CARRY * 4 * p * (1 - p)).multiply(carried(p)).multiply(piece.place)
-        : up(piece.layer * LAYER_GAP).multiply(piece.place)));
+        ? up((piece.layer + under * p) * gap + CARRY * 4 * p * (1 - p)).multiply(carried(p)).multiply(piece.place)
+        : up(piece.layer * gap).multiply(piece.place)));
     },
   };
 }
@@ -232,7 +240,7 @@ const CURL = 0.9;
  * Turn a single sheet over the way a page turns: the left edge lifts and curls across, and the rest follows. Both faces
  * stay in sight, so it never shrinks to a thin line. The strips are flat, so even here the paper doesn't stretch.
  */
-function curlOver(axis: Line, sheet: Piece): Motion {
+function curlOver(axis: Line, sheet: Piece): Move {
   const [a, b] = axis;
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const left = new Vector3(-(b[1] - a[1]) / length, (b[0] - a[0]) / length, 0);
@@ -282,7 +290,7 @@ function curlOver(axis: Line, sheet: Piece): Motion {
   };
 }
 
-function shape({ turnings }: PoseStep, from: Piece[]): Motion {
+function shape({ turnings }: PoseStep, from: Piece[], gap: number): Move {
   const moves = turnings.map((t) => {
     // Every piece it names turns, wherever it lies.
     const who = from.map((piece) => canMove(piece, t));
@@ -290,10 +298,10 @@ function shape({ turnings }: PoseStep, from: Piece[]): Motion {
     if (!levels.length) throw new Error('a turning moves nothing. Check its names.');
     // Hinge on the layer that touches the rest of the model.
     const h = t.fold === 'valley' ? Math.min(...levels) : Math.max(...levels);
-    return { t, who, h: h * LAYER_GAP };
+    return { t, who, h: h * gap };
   });
   const place = (p: number, swing: number) => from.map((piece, i) => {
-    const m = up(piece.layer * LAYER_GAP).multiply(piece.place);
+    const m = up(piece.layer * gap).multiply(piece.place);
     for (const move of moves) {
       if (!move.who[i]) continue;
       const angle = ((p * move.t.angle + swing * (move.t.flap ?? 0)) * Math.PI) / 180;
@@ -314,7 +322,7 @@ function shape({ turnings }: PoseStep, from: Piece[]): Motion {
   };
 }
 
-function collapse({ parts }: CollapseStep, from: Piece[]): Motion {
+function collapse({ parts }: CollapseStep, from: Piece[], gap: number): Move {
   if (from.length !== 1 || !isIdentity(from[0].place)) throw new Error('a collapse starts from the open sheet, right way up.');
   const at = new Map(parts.map((p, i) => [p.id, i]));
   parts.forEach(({ id, hinge }, i) => {
@@ -343,13 +351,13 @@ function collapse({ parts }: CollapseStep, from: Piece[]): Motion {
     end: parts.map(({ id, outline, layer }, i) => ({ outline, place: closed[i], layer, names: [id] })),
     pose(t) {
       const p = smooth(clamp(t));
-      return turned(p * Math.PI).map((m, i) => up(parts[i].layer * LAYER_GAP * p).multiply(m));
+      return turned(p * Math.PI).map((m, i) => up(parts[i].layer * gap * p).multiply(m));
     },
   };
 }
 
 /** Several folds at once, on a model that is already folded. */
-function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: FormStep, from: Piece[]): Motion {
+function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0], settle }: FormStep, from: Piece[], gap: number): Move {
   let pieces = from;
   const creases: Line[] = [];
   for (const cut of cuts) {
@@ -385,7 +393,7 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: For
     for (const b of bodies) {
       const hung = b.on ? done[at.get(b.on)!].clone() : new Matrix4();
       if (b.line) {
-        const high = ((b.at ?? level[0]) - level[0]) * LAYER_GAP;
+        const high = ((b.at ?? level[0]) - level[0]) * gap;
         const turn = around(b.line, Math.sign(side(b.line, b.rises!)) * (turnAt(b, p) + (swing * (b.flap ?? 0) * Math.PI) / 180));
         hung.multiply(up(high)).multiply(turn).multiply(up(-high));
       }
@@ -397,7 +405,8 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: For
   // Which way each body faces at the end: 1 as it was, -1 turned over, 0 standing.
   const facing = closed.map((m) => (Math.abs(Math.abs(m.elements[10]) - 1) < 1e-6 ? Math.sign(m.elements[10]) : 0));
   const flat = pieces.every((_, i) => facing[body[i]] !== 0);
-  const layers = flat ? piled(pieces, body, bodies, facing) : pieces.map((p) => p.layer);
+  const pile = flat ? piled(pieces, body, bodies, facing) : pieces.map((p) => p.layer);
+  const layers = flat && settle ? settled(pieces, pile, pieces.map((piece, i) => closed[body[i]].clone().multiply(piece.place))) : pile;
   const end = pieces.map((piece, i) => ({
     ...piece,
     place: closed[body[i]].clone().multiply(piece.place),
@@ -416,9 +425,9 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: For
     return rest(pieces, pieces.map((piece, i) => {
       const first = piece.layer - level[0];
       const last = flat ? (layers[i] - level[1]) * facing[body[i]] : first;
-      return up(mix(...level, p) * LAYER_GAP)
+      return up(mix(...level, p) * gap)
         .multiply(places[body[i]])
-        .multiply(up((mix(first, last, over[body[i]]) + facing[body[i]] * lifted[body[i]]) * LAYER_GAP))
+        .multiply(up((mix(first, last, over[body[i]]) + facing[body[i]] * lifted[body[i]]) * gap))
         .multiply(piece.place);
     }));
   };
@@ -482,6 +491,31 @@ function piled(pieces: Piece[], body: number[], bodies: Body[], facing: number[]
   // Close the gaps, so the pile is no higher than its paper.
   const levels = [...new Set(result)].sort((x, y) => x - y);
   return result.map((v) => levels.indexOf(v));
+}
+
+/**
+ * Let the pile sink until every piece lies on whatever is under it, so that it is only as thick as its paper. Pieces of
+ * one sheet that run on into each other stay level.
+ */
+function settled(pieces: Piece[], pile: number[], places: Matrix4[]): number[] {
+  const up = places.map((m) => Math.sign(m.elements[10]));
+  const group = pieces.map((_, i) => i);
+  const root = (i: number): number => (group[i] === i ? i : root(group[i]));
+  for (const { a, b } of seams(pieces.map((p) => p.outline))) if (pile[a] === pile[b] && up[a] === up[b]) group[root(a)] = root(b);
+  const shapes = pieces.map((p, i) => p.outline.map((q) => onTable(places[i], q)));
+  const level = new Map<number, number>();
+  const groups = [...new Set(pieces.map((_, i) => root(i)))].sort((a, b) => pile[a] - pile[b]);
+  for (const g of groups) {
+    let high = 0;
+    pieces.forEach((_, i) => {
+      if (root(i) !== g) return;
+      pieces.forEach((_, j) => {
+        if (pile[j] < pile[i] && overlap(shapes[i], shapes[j])) high = Math.max(high, level.get(root(j))! + 1);
+      });
+    });
+    level.set(g, high);
+  }
+  return pieces.map((_, i) => level.get(root(i))!);
 }
 
 function turnAt({ turn = 0, lead }: Body, p: number): number {

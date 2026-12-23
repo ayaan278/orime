@@ -1,5 +1,5 @@
 // The traditional ninja star with four points, from two sheets. The second unit is the mirror image of the first.
-import { LAYER_GAP } from '../../src/fold/motion.ts';
+import { gapOf } from '../../src/fold/motion.ts';
 import { Kit, D } from './kit.mjs';
 
 const V = 'valley', SIDE = 0.48, GAP = 1 - 2 * SIDE;
@@ -42,38 +42,94 @@ k.add({ id: 'cross', type: 'place', caption: 'Turn the dark one sideways and lay
 
 /**
  * One pair of tips goes into the other unit's pockets. In strip widths from the middle, the pockets open along x = 0, and
- * the tips fold over x = -0.5 and x = 0.5. Nothing else moves: each tip rolls over, lies down at the edge of the pocket,
- * and slides under it while the roll flattens. The far side of the star is the mirror image of this one.
+ * the tips fold over x = -0.5 and x = 0.5. The far side of the star is the mirror image of the first. Each tip rolls over,
+ * goes in part of the way, rests where it feels tight, and is pushed home while the pocket closes on it.
  */
 const rad = (d) => d / D;
-const N = 60, LAID = 80;
+/** The end of a tip keeps this many layers clear of an edge that closes on it. */
+const UNDER = 8;
+const N = 96, LAID = 80;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Where the roll bends, counted from the fold. The last part goes under in two halves, which only differ in when they do. */
 const PARTS = [0, 0.25, 0.5, 0.75, 1];
 /** How high the roll stands on the near pocket, in strip widths, and the same in layers. */
-const FOOT = 0.045, LAYERS = (FOOT * w) / LAYER_GAP;
-function motion(p) {
-  const over = smooth(0, 0.46, p), down = smooth(0, 0.56, p), roll = LAID * (1 - smooth(0.54, 1, p));
+const FOOT = 0.03, LAYERS = (FOOT * w) / gapOf({ second: true });
+/** The way in, from easy to tight: 1 while the tip is still outside, and 0 when it is home. */
+const wayIn = (p, start) => 1 - 0.5 * smooth(start, 0.66, p) - 0.5 * smooth(0.7, 0.98, p);
+
+/** Where the edge of a closed pocket bows: from one end to the other, with its peak between them, back to a point inside. */
+const FROM = [0, 0.02], PEAK = [0, 0.25], TO = [0, 0.48], BACK = [0.42, 0.36];
+const LIPS = [[FROM, PEAK], [PEAK, TO]];
+const left = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+
+/** On the second side the pockets are held shut at both ends. The tips squeeze in flat, and the edge bows over them. */
+function squeeze(p, wide) {
+  const over = smooth(0, 0.38, p), down = smooth(0, 0.46, p);
+  const roll = LAID * wayIn(p, 0.45);
   // Which way each part points: 180 is out from the middle, 90 is up, 0 is in to the middle. The last part is level
   // before it touches down, and the roll sinks as it flattens.
   const foot = FOOT * smooth(8, 50, roll);
   const steep = (x) => -Math.asin(Math.max(0, Math.sin(rad(x)) - foot / 0.25)) * D;
-  const [a, b, c] = p < 0.55 ? [180 - (180 - LAID) * over, 180 - (180 - steep(LAID)) * down, 180 - 180 * over] : [roll, steep(roll), 0];
+  const [a, b, c] = p < 0.455 ? [180 - (180 - LAID) * over, 180 - (180 - steep(LAID)) * down, 180 - 180 * over] : [roll, steep(roll), 0];
   // Each half of the last part drops below the edge as it goes under the pocket.
-  const sink = (from, to) => (p < 0.55 ? 0 : -((LAYERS * foot) / FOOT) * smooth(-from, -to, -roll));
-  return { turns: [180 - a, a - b, b - c, 0], lifts: [0, 0, sink(62, 44), sink(LAID - 1, 66)] };
+  const sink = (from, to) => (p < 0.455 ? 0 : -((LAYERS * foot) / FOOT) * smooth(-from, -to, -roll));
+  const clear = UNDER * smooth(0.58, 0.64, p) * (1 - smooth(0.96, 1, p));
+  return { turns: [180 - a, a - b, b - c, 0], lifts: [0, 0, sink(62, 44) - clear, sink(LAID - 1, 66) - clear], open: wide * smooth(0.62, 0.74, p) * (1 - smooth(0.8, 1, p)) };
 }
-function tuck({ id, caption, tips, pockets, f }) {
-  const m = Array.from({ length: N + 1 }, (_, i) => motion(i / N));
+
+/**
+ * On the first side the pockets are free at one end, so both edges can lift. The end of the tip goes over the near edge and
+ * then along the underside of the far one. These are the ways the rolling parts point when `left` of the end is still to go
+ * and the pockets stand `open`, or nothing if the paper is too short for that.
+ */
+function reach(left, open) {
+  const slope = Math.atan(Math.tan(rad(open)) * Math.SQRT1_2);
+  const x = 0.5 - left * Math.cos(slope), z = 0.5 * Math.tan(slope) + left * Math.sin(slope);
+  const far = Math.hypot(x, z), toward = Math.atan2(z, x);
+  if (far > 0.5) return undefined;
+  const bend = Math.acos(far / 0.5);
+  return [toward + bend, toward - bend, -slope].map((v) => v * D);
+}
+function lift(p, wide) {
+  const there = 0.42;
+  const left = 0.5 * wayIn(p, there);
+  let open = wide * smooth(0.06, 0.34, p);
+  if (!reach(left, open)) {
+    // Nearly home. The edge comes down as far as the tip needs.
+    let [low, high] = [0, open];
+    for (let i = 0; i < 50; i++) {
+      const half = (low + high) / 2;
+      if (reach(left, half)) low = half;
+      else high = half;
+    }
+    open = low;
+  }
+  const goal = reach(left, p < there ? wide : open);
+  const [a, b, c] = p < there ? goal.map((v) => 180 + (v - 180) * smooth(0, there, p)) : goal;
+  return { turns: [180 - a, a - b, b - c, 0], lifts: [0, 0, 0, 0], open };
+}
+function tuck({ id, caption, tips, pockets, f, move, wide }) {
+  const m = Array.from({ length: N + 1 }, (_, i) => move(i / N, wide));
+  const free = move === lift;
   const inv = (p) => { const q = [(p[0] - hub[0]) / w, (p[1] - hub[1]) / w]; return id === 'tuck' ? q : [q[1], q[0]]; };
-  const used = (p) => p.names.some((n) => n.startsWith('tuck ') && !n.endsWith('pocket'));
+  const used = (p) => p.names.some((n) => n.startsWith('tuck ') && !/(pocket|edge \d)$/.test(n));
   const parts = [-1, 1].flatMap((d) => {
     const s = ([x, y]) => f([-d * x, -d * y]);
     const mine = (p) => { const [x, y] = inv([p.x, p.y]); return [-d * x, -d * y]; };
     const n = d < 0 ? 'first' : 'second';
     const tip = (p) => tips.some((t) => p.is(t)) && mine(p)[0] < -0.5;
+    const pocket = (p) => p.is(pockets[d < 0 ? 0 : 1]) && !used(p);
+    // The part of the edge that bows: two small triangles that meet at PEAK, where it rises most.
+    const lip = (p, [from, to]) => { const q = mine(p); return pocket(p) && q[0] < BACK[0] && left(BACK, from, q) < 0 && left(BACK, to, q) > 0; };
     return [
-      { id: `${id} ${n} pocket`, stack: 2, pick: (p) => p.is(pockets[d < 0 ? 0 : 1]) && !used(p) },
+      ...(free
+        ? [{ id: `${id} ${n} pocket`, line: [s([0, -0.5]), s([1, 0.5])], rises: s([0, 0.5]), turn: m.map((x) => x.open), stack: 2, pick: pocket }]
+        : [
+            ...LIPS.map((lipped, i) => ({
+              id: `${id} ${n} edge ${i + 1}`, line: [s(BACK), s(lipped[i ? 1 : 0])], rises: s(PEAK), turn: m.map((x) => x.open), stack: 2, pick: (p) => lip(p, lipped),
+            })),
+            { id: `${id} ${n} pocket`, stack: 2, pick: pocket },
+          ]),
       ...PARTS.slice(0, -1).map((from, i) => ({
         id: `${id} ${n} tip ${i + 1}`, ...(i ? { on: `${id} ${n} tip ${i}` } : {}),
         line: [s([-0.5 - from, 0]), s([-0.5 - from, 1])], rises: s([-1.6, 0]),
@@ -83,29 +139,34 @@ function tuck({ id, caption, tips, pockets, f }) {
     ];
   });
   const cut = [-0.5, 0.5].map((x) => ({ line: [f([x, -2]), f([x, 2])], only: tips }));
-  // The end of each tip bows softly where it goes under the pocket, so it leaves no mark.
-  const bends = k.pieces(cut).filter((p) => tips.some((t) => p.is(t))).flatMap((p) => {
-    const inverse = p.place.clone().invert();
-    return PARTS.slice(1, -1).flatMap((x) => [-0.5 - x, 0.5 + x]).flatMap((x) => {
-      const a = f([x, -2]), b = f([x, 2]);
-      const hits = [];
-      p.o.forEach((q, i) => {
-        const r = p.o[(i + 1) % p.o.length];
-        const u = (z) => (b[0] - a[0]) * (z[1] - a[1]) - (b[1] - a[1]) * (z[0] - a[0]);
-        if (u(q) * u(r) < -1e-12) { const t = u(q) / (u(q) - u(r)); hits.push([q[0] + t * (r[0] - q[0]), q[1] + t * (r[1] - q[1])]); }
-        else if (Math.abs(u(q)) < 1e-9) hits.push(q);
-      });
-      if (hits.length !== 2 || Math.hypot(hits[0][0] - hits[1][0], hits[0][1] - hits[1][1]) < 1e-6) return [];
-      return [hits.map((q) => { const z = inverse.elements; return [z[0] * q[0] + z[4] * q[1] + z[12], z[1] * q[0] + z[5] * q[1] + z[13]]; })];
+  /** A soft bend along a line on the table, in one piece. */
+  const bow = (p, [a, b]) => {
+    const z = p.place.clone().invert().elements;
+    const over = (q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+    const hits = p.o.flatMap((q, i) => {
+      const r = p.o[(i + 1) % p.o.length];
+      if (Math.abs(over(q)) < 1e-9) return [q];
+      if (over(q) * over(r) > -1e-12 || Math.abs(over(r)) < 1e-9) return [];
+      const t = over(q) / (over(q) - over(r));
+      return [[q[0] + t * (r[0] - q[0]), q[1] + t * (r[1] - q[1])]];
     });
-  });
+    if (hits.length !== 2 || Math.hypot(hits[0][0] - hits[1][0], hits[0][1] - hits[1][1]) < 1e-6) return [];
+    return [hits.map((q) => [z[0] * q[0] + z[4] * q[1] + z[12], z[1] * q[0] + z[5] * q[1] + z[13]])];
+  };
+  // Paper bows where the tips roll and where the edges lift. None of that leaves a mark.
+  const bends = [];
+  const bend = (line, who) => bends.push(...k.pieces(cut, bends).filter(who).flatMap((p) => bow(p, line)));
+  for (const x of PARTS.slice(1, -1).flatMap((v) => [-0.5 - v, 0.5 + v])) bend([f([x, -2]), f([x, 2])], (p) => tips.some((t) => p.is(t)));
+  if (!free) for (const d of [-1, 1]) for (const to of [FROM, PEAK, TO]) {
+    bend([BACK, to].map(([x, y]) => f([-d * x, -d * y])), (p) => p.is(pockets[d < 0 ? 0 : 1]) && !used(p));
+  }
   const ends = (f) => { const l = k.pieces().filter(f).map((p) => p.layer); return [Math.min(...l) - 0.5, Math.max(...l) + 0.5]; };
   const heights = (f) => { const l = k.pieces().filter(f).map((p) => p.layer); return (Math.min(...l) + Math.max(...l)) / 2; };
   const now = heights((p) => tips.some((t) => p.is(t)) && !used(p));
   // The roll bends around its inner layer, first one way and then the other, so its layers have room.
   const [low, high] = ends((p) => tips.some((t) => p.is(t)) && !used(p));
   const make = (level) => k.form({
-    id, caption, arrow: 'inside', cuts: cut, bends, level: [level, level],
+    id, caption, arrow: 'inside', cuts: cut, bends, level: [level, level], settle: true,
     bodies: [{ id: 'rest', stack: 0 }, ...parts.map((b) => ({ ...b, ...(b.id.endsWith('tip 2') ? { at: high } : b.id.endsWith('tip 3') ? { at: low } : b.id.endsWith('tip 4') ? { at: now } : {}) }))],
     grips: [f([-1.4, 0.04]), f([1.4, -0.04])].map((a) => ({ at: a, pick: (p) => tips.some((t) => p.is(t)) })),
   });
@@ -125,11 +186,11 @@ const armAt = (unit, f, spot) => {
 };
 {
   const a = armAt('two', plain, [1, 0.5]), b = armAt('two', plain, [-1, -0.5]);
-  tuck({ id: 'tuck', caption: 'Fold the two red tips over the middle, and slide each one under the dark edge.', tips: ['one top', 'one bottom'], pockets: [a, b], f: plain });
+  tuck({ id: 'tuck', caption: 'Lift the dark edges a little. Fold the red tips over, ease each one under, and press.', tips: ['one top', 'one bottom'], pockets: [a, b], f: plain, move: lift, wide: 26 });
 }
 k.add({ id: 'over', type: 'turn', caption: 'Turn the whole star over.', axis: upright(hub[0]) });
 {
   const a = armAt('one', mirrored, [1, 0.5]), b = armAt('one', mirrored, [-1, -0.5]);
-  tuck({ id: 'lock', caption: 'Do the same with the two dark tips. Slide them under the red edge, and press.', tips: ['two top', 'two bottom'], pockets: [a, b], f: mirrored });
+  tuck({ id: 'lock', caption: 'Do the same with the dark tips. It is tighter now, so push gently until they are all the way in.', tips: ['two top', 'two bottom'], pockets: [a, b], f: mirrored, move: squeeze, wide: 11 });
 }
 k.save('star.json');

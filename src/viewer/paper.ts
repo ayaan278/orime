@@ -57,9 +57,16 @@ export class Paper {
     outlines.forEach((outline, i) => outline.forEach((p) => put(at(p, i), soft.get(`${i}:${p}`) ?? facing[i])));
 
     // Stacked layers sit slightly apart. Bridge each fold with a small round bend, as real paper does. A fold around
-    // more layers bends wider, so it hides the ones inside it.
-    for (const { a, b, edge: [p, q] } of this.seams) {
-      const [pa, qa, pb, qb] = [at(p, a), at(q, a), at(p, b), at(q, b)];
+    // more layers bends wider, so it hides the ones inside it. Where layers
+    // step down together over the edge of a pile, only the top one shows.
+    const ribbons = this.seams.map(({ a, b, edge: [p, q] }) => [at(p, a), at(q, a), at(p, b), at(q, b)]);
+    const under = covered(ribbons, this.seams.map(({ a, b }) => facing[a].dot(facing[b]) > 0.5));
+    for (const [i, { a, b, edge: [p, q] }] of this.seams.entries()) {
+      const [pa, qa, pb, qb] = ribbons[i];
+      if (under[i]) {
+        for (let k = 0; k < 8; k++) put(pa, facing[a]);
+        continue;
+      }
       const inward = new Vector3(p[1] - q[1], q[0] - p[0], 0);
       const out = inward.clone().transformDirection(places[b]).sub(inward.transformDirection(places[a])).multiplyScalar(0.5);
       const apart = pb.clone().sub(pa);
@@ -105,4 +112,31 @@ export class Paper {
     this.faces[0].geometry.dispose();
     for (const face of this.faces) face.geometry = geometry;
   }
+}
+
+/**
+ * Which steps lie under another one, in the same upright plane. They would fight with it over which is in front. Each is
+ * given as the two ends of the join on one layer, and then on the other.
+ */
+function covered(ribbons: Vector3[][], steps: boolean[]): boolean[] {
+  const line = new Vector3(), off = new Vector3();
+  const near = (v: Vector3, [p, q, r]: Vector3[]) => {
+    // How far from the plane of the step, and is it beside the join?
+    line.subVectors(q, p);
+    const length = line.length();
+    off.subVectors(v, p);
+    const x = off.dot(line.divideScalar(length));
+    if (x < -1e-6 || x > length + 1e-6) return false;
+    off.addScaledVector(line, -x);
+    const up = line.subVectors(r, p).normalize();
+    return off.addScaledVector(up, -off.dot(up)).lengthSq() < 1e-12;
+  };
+  const reach = ribbons.map(([p, , r]) => [Math.min(p.z, r.z), Math.max(p.z, r.z)]);
+  const tall = ribbons.map((_, i) => i).filter((i) => steps[i] && reach[i][1] - reach[i][0] > 1e-6);
+  const under = ribbons.map(() => false);
+  for (const i of tall) {
+    under[i] = tall.some((j) => reach[j][0] > reach[i][0] + 1e-6 && reach[j][1] > reach[i][1] + 1e-6 && reach[j][0] < reach[i][1]
+      && ribbons[i].every((v) => near(v, ribbons[j])));
+  }
+  return under;
 }

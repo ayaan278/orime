@@ -106,6 +106,8 @@ export interface FormStep extends StepBase {
   bodies: Body[];
   /** The height in the pile that the folds turn around, before and after. Layers keep their distance from it. */
   level?: [number, number];
+  /** Let the finished pile sink until it is only as thick as its paper. */
+  settle?: true;
   /** Points of the open sheet to take hold of. */
   grips: Point[];
   /** Folds worth a dashed line. */
