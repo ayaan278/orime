@@ -1,0 +1,59 @@
+{
+  "name": "Butterfly",
+  "credit": "Traditional",
+  "paper": { "up": "#fbf4e9", "down": "#ee6c47" },
+  "intro": "Lay a square in front of you, pale side up.",
+  "steps": [
+    {
+      "id": "half",
+      "type": "crease",
+      "caption": "Bring the bottom edge up to the top. Press the fold, then open it.",
+      "line": [[0, 0.5], [1, 0.5]],
+      "moving": [0.5, 0.25],
+      "fold": "valley",
+      "angle": 180
+    },
+    {
+      "id": "collapse",
+      "type": "collapse",
+      "caption": "Press the four sides in together. The corners swing out into points.",
+      "note": "The creases in between are already made.",
+      "creases": [
+        [[0.5, 0], [0.5, 1]],
+        [[0, 0], [1, 1]],
+        [[0, 1], [1, 0]],
+        [[0.5, 0], [1, 0.5]],
+        [[1, 0.5], [0.5, 1]],
+        [[0.5, 1], [0, 0.5]],
+        [[0, 0.5], [0.5, 0]],
+        [[0.25, 0], [0.25, 1]],
+        [[0.75, 0], [0.75, 1]],
+        [[0, 0.25], [1, 0.25]],
+        [[0, 0.75], [1, 0.75]]
+      ],
+      "angle": 180,
+      "parts": [
+        { "id": "centre", "layer": 0, "outline": [[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]] },
+
+        { "id": "right", "layer": 1, "outline": [[0.75, 0.25], [1, 0.5], [0.75, 0.75]],
+          "hinge": { "on": "centre", "line": [[0.75, 0.25], [0.75, 0.75]], "fold": "valley", "lead": 2.414213562373095 } },
+        { "id": "left", "layer": 1, "outline": [[0.25, 0.25], [0.25, 0.75], [0, 0.5]],
+          "hinge": { "on": "centre", "line": [[0.25, 0.25], [0.25, 0.75]], "fold": "valley", "lead": 2.414213562373095 } },
+
+        { "id": "top", "layer": 3, "outline": [[0.25, 0.75], [0.75, 0.75], [1, 1], [0, 1]],
+          "hinge": { "on": "centre", "line": [[0.25, 0.75], [0.75, 0.75]], "fold": "valley", "lead": 1 } },
+        { "id": "bottom", "layer": 3, "outline": [[0, 0], [1, 0], [0.75, 0.25], [0.25, 0.25]],
+          "hinge": { "on": "centre", "line": [[0.25, 0.25], [0.75, 0.25]], "fold": "valley", "lead": 1 } },
+
+        { "id": "top-right", "layer": 2, "outline": [[0.75, 0.75], [1, 0.5], [1, 1]],
+          "hinge": { "on": "top", "line": [[0.75, 0.75], [1, 1]], "fold": "valley", "lead": 2.414213562373095 } },
+        { "id": "top-left", "layer": 2, "outline": [[0.25, 0.75], [0, 1], [0, 0.5]],
+          "hinge": { "on": "top", "line": [[0.25, 0.75], [0, 1]], "fold": "valley", "lead": 2.414213562373095 } },
+        { "id": "bottom-right", "layer": 2, "outline": [[0.75, 0.25], [1, 0], [1, 0.5]],
+          "hinge": { "on": "bottom", "line": [[0.75, 0.25], [1, 0]], "fold": "valley", "lead": 2.414213562373095 } },
+        { "id": "bottom-left", "layer": 2, "outline": [[0.25, 0.25], [0, 0.5], [0, 0]],
+          "hinge": { "on": "bottom", "line": [[0.25, 0.25], [0, 0]], "fold": "valley", "lead": 2.414213562373095 } }
+      ]
+    }
+  ]
+}

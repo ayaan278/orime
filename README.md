@@ -1,1 +1,28 @@
-# origami
+# Orime
+
+Pick up a sheet. Make something.
+
+A calm web app that teaches origami by folding a 3D sheet of paper. This first preview has two folds of the traditional butterfly: one simple crease, and the collapse that the whole model depends on. The full plan is in [docs/plan.md](docs/plan.md).
+
+## Run it
+
+You need Node 22.18 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+To open it on a phone on the same Wi-Fi, use `npm run dev -- --host` and visit the network address it prints.
+
+```bash
+npm test        # checks the paper: no stretching, tearing or passing through itself
+npm run build   # type-checks, then builds into dist/
+```
+
+## How it fits together
+
+- `src/models/` holds each model as JSON. Nothing in it knows about the screen.
+- `src/fold/` turns a step into flat parts and says where each one is at any moment.
+- `src/viewer/` draws those parts with Three.js.
+- `src/player.ts` keeps the place: next, back and replay.

@@ -1,0 +1,104 @@
+:root {
+  --ground: #c9d5cc;
+  --ink: #21302a;
+  --quiet: #465a50;
+  --paper: #fbf4e9;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font: 17px/1.4 'Figtree Variable', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: max(18px, env(safe-area-inset-top)) 22px 0;
+}
+
+h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+header p { margin: 0; font-size: 15px; color: var(--quiet); }
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active { cursor: grabbing; }
+
+footer {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 0 22px max(26px, env(safe-area-inset-bottom));
+}
+
+/* Each step is a crease: dashed until it is folded, then solid. */
+#marks { display: flex; gap: 14px; height: 18px; align-items: center; }
+#marks i {
+  width: 20px;
+  border-top: 2px dashed var(--quiet);
+  opacity: 0.55;
+  transform: rotate(-45deg);
+}
+#marks i.done { border-top: 3px solid var(--ink); opacity: 1; }
+
+/* Room for the longest words, so the paper never shifts when the words change. */
+#words { display: grid; align-content: start; gap: 6px; width: 100%; max-width: 36ch; min-height: 104px; text-align: center; }
+#words p { margin: 0; text-wrap: balance; }
+#caption { font-size: 20px; line-height: 1.28; font-weight: 550; letter-spacing: -0.01em; }
+#note { font-size: 14px; color: var(--quiet); }
+
+nav { display: flex; gap: 10px; }
+button {
+  min-width: 88px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.42);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover { background: rgb(255 255 255 / 0.62); }
+#next { min-width: 108px; background: var(--ink); color: var(--paper); }
+#next:hover { background: #30443b; }
+button[aria-disabled='true'], button[aria-disabled='true']:hover { opacity: 0.38; cursor: default; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+@media (max-width: 350px) {
+  nav { gap: 6px; }
+  button { min-width: 0; padding: 0 16px; }
+  #next { min-width: 92px; }
+}
+
+@media (min-width: 700px) {
+  header { padding: 26px 34px 0; }
+  #words { max-width: 44ch; min-height: 86px; }
+  #caption { font-size: 23px; }
+}
+
+/* A phone on its side: words and buttons move beside the paper. */
+@media (max-height: 480px) and (orientation: landscape) {
+  body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 320px; }
+  header { grid-column: 1 / -1; }
+  footer { align-content: center; padding-left: 0; }
+}
