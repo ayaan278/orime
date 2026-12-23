@@ -1,6 +1,7 @@
 import '@fontsource-variable/figtree';
 import './style.css';
 import { WebGLRenderer } from 'three';
+import { compare } from './compare.ts';
 import type { Model, Step } from './fold/types.ts';
 import { models } from './models/index.ts';
 import { tap } from './phone.ts';
@@ -101,6 +102,7 @@ function start(renderer: WebGLRenderer): void {
     open(id);
   });
   void picker.draw(renderer, models);
+  if (import.meta.env.VITE_COMPARE) compare(sound, find('choose'));
   all.onclick = close;
 
   const alive = ({ player }: Table) => (player.finished ? (still.matches ? 0 : (now - born) / 1000) : undefined);
@@ -146,7 +148,7 @@ function start(renderer: WebGLRenderer): void {
   function beat({ view, model }: Table, life: number): void {
     const { swing, effort } = view.wings(life);
     if (wing <= 0 && swing > 0) {
-      if (model.ending === 'hop' || model.ending === 'waddle') sound.press(false);
+      if (model.ending === 'hop' || model.ending === 'waddle') sound.land();
       else sound.flap(effort);
     }
     wing = swing;

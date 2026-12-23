@@ -19,7 +19,7 @@ Version 3, 23 December 2026. There are now five models and a screen to choose on
 - Progress is a row of small crease marks, not a progress bar
 - Paper has a coloured front and pale back, and each model has its own colour
 - Plain background, soft shadow, subtle paper grain, one clean sans font
-- Soft fold sound, with mute. Nothing sounds before the first touch.
+- Soft fold sound, with mute. It crackles as the paper moves and ends with a finger running along the crease. Nothing sounds before the first touch, or while the paper is still.
 - Avoid cherry blossoms, brush fonts, badges, streaks and pop-ups
 - Always include Back, Next and Replay buttons, and support reduced motion
 

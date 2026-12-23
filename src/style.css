@@ -68,6 +68,11 @@ header p { flex: 1; margin: 0; font-size: 15px; color: var(--quiet); }
 #models canvas.ready { opacity: 1; }
 #models small { font-size: 15px; font-weight: 400; color: var(--quiet); }
 
+#compare { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+#compare p { width: 100%; margin: 0; font-size: 15px; color: var(--quiet); text-align: center; }
+#compare button { font-size: 15px; min-height: 44px; }
+#compare button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+
 #paper {
   display: block;
   width: 100%;

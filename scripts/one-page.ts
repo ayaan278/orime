@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 /** Pack the web build into orime.html, one file that needs nothing beside it. Run it with `npm run page`. */
 const file = (path: string) => readFileSync(`dist/${path}`);
@@ -16,6 +16,9 @@ let page = file('index.html').toString()
 page = page.replace('</body>', () => `<script type="module">${script}</script>\n  </body>`);
 
 const left = page.replace(script, '').match(/(?:src|href)="\.?\/[^"]*"|url\((?!data:)[^)]*\)/);
+// Capacitor keeps its web haptics apart. The page never asks for them.
+const extra = readdirSync('dist/assets').filter((name) => name.endsWith('.js') && !name.startsWith('web-')).length - 1;
+if (extra) throw new Error('The build is in more than one script, and the page can only hold one. Import it without import().');
 if (left || !script) throw new Error(`Something is still outside the page: ${left?.[0] ?? 'the script'}`);
 writeFileSync('orime.html', page);
 console.log(`orime.html, ${Math.round(page.length / 1024)} KB`);
