@@ -1,0 +1,343 @@
+{
+  "name": "Butterfly",
+  "credit": "Traditional",
+  "paper": {
+    "up": "#fbf4e9",
+    "down": "#ee6c47"
+  },
+  "intro": "Lay a square in front of you, pale side up.",
+  "finish": "It's awake. You made a butterfly.",
+  "steps": [
+    {
+      "id": "half-up",
+      "type": "crease",
+      "caption": "Pull the bottom edge up to the top, like a blanket. Press the fold, then open it.",
+      "folds": [
+        {
+          "line": [[0, 0.5], [1, 0.5]],
+          "moving": [0.5, 0.25],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "half-across",
+      "type": "crease",
+      "caption": "Now close it like a book, left edge over to the right. Press, then open it.",
+      "folds": [
+        {
+          "line": [[0.5, 0], [0.5, 1]],
+          "moving": [0.25, 0.5],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "diagonal-one",
+      "type": "crease",
+      "caption": "Make a triangle: bottom left corner up to the top right. Press, then open it.",
+      "folds": [
+        {
+          "line": [[0, 1], [1, 0]],
+          "moving": [0.25, 0.25],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "diagonal-two",
+      "type": "crease",
+      "caption": "And its twin: bottom right corner up to the top left. Press, then open it.",
+      "folds": [
+        {
+          "line": [[0, 0], [1, 1]],
+          "moving": [0.75, 0.25],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "over",
+      "type": "turn",
+      "caption": "Turn the paper over, like a page. The coloured side needs just one fold.",
+      "axis": [[0.5, 0], [0.5, 1]]
+    },
+    {
+      "id": "corners",
+      "type": "crease",
+      "caption": "Fold all four corners to the middle, like an envelope. Press, then open them.",
+      "folds": [
+        {
+          "line": [[0.5, 0], [0, 0.5]],
+          "moving": [0.1, 0.1],
+          "fold": "valley"
+        },
+        {
+          "line": [[0.5, 0], [1, 0.5]],
+          "moving": [0.9, 0.1],
+          "fold": "valley"
+        },
+        {
+          "line": [[1, 0.5], [0.5, 1]],
+          "moving": [0.9, 0.9],
+          "fold": "valley"
+        },
+        {
+          "line": [[0, 0.5], [0.5, 1]],
+          "moving": [0.1, 0.9],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "back-over",
+      "type": "turn",
+      "caption": "Turn the page back. The pale side is up again.",
+      "axis": [[0.5, 0], [0.5, 1]]
+    },
+    {
+      "id": "sides",
+      "type": "crease",
+      "caption": "Close the left and right sides like cupboard doors, to meet in the middle. Press, then open them.",
+      "folds": [
+        {
+          "line": [[0.25, 0], [0.25, 1]],
+          "moving": [0.1, 0.5],
+          "fold": "valley"
+        },
+        {
+          "line": [[0.75, 0], [0.75, 1]],
+          "moving": [0.9, 0.5],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "ends",
+      "type": "crease",
+      "caption": "The same doors again, now from the top and bottom. Press, then open them.",
+      "folds": [
+        {
+          "line": [[0, 0.25], [1, 0.25]],
+          "moving": [0.5, 0.1],
+          "fold": "valley"
+        },
+        {
+          "line": [[0, 0.75], [1, 0.75]],
+          "moving": [0.5, 0.9],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "collapse",
+      "type": "collapse",
+      "caption": "The magic one. Push all four sides in at once, and the corners pop out into points.",
+      "parts": [
+        {
+          "id": "centre",
+          "layer": 0,
+          "outline": [[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]]
+        },
+        {
+          "id": "right",
+          "layer": 1,
+          "outline": [[0.75, 0.25], [1, 0.5], [0.75, 0.75]],
+          "hinge": {
+            "on": "centre",
+            "line": [[0.75, 0.25], [0.75, 0.75]],
+            "fold": "valley",
+            "lead": 2.414213562373095
+          }
+        },
+        {
+          "id": "left",
+          "layer": 1,
+          "outline": [[0.25, 0.25], [0.25, 0.75], [0, 0.5]],
+          "hinge": {
+            "on": "centre",
+            "line": [[0.25, 0.25], [0.25, 0.75]],
+            "fold": "valley",
+            "lead": 2.414213562373095
+          }
+        },
+        {
+          "id": "top",
+          "layer": 3,
+          "outline": [[0.25, 0.75], [0.75, 0.75], [1, 1], [0, 1]],
+          "hinge": {
+            "on": "centre",
+            "line": [[0.25, 0.75], [0.75, 0.75]],
+            "fold": "valley",
+            "lead": 1
+          }
+        },
+        {
+          "id": "bottom",
+          "layer": 3,
+          "outline": [[0, 0], [1, 0], [0.75, 0.25], [0.25, 0.25]],
+          "hinge": {
+            "on": "centre",
+            "line": [[0.25, 0.25], [0.75, 0.25]],
+            "fold": "valley",
+            "lead": 1
+          }
+        },
+        {
+          "id": "top-right",
+          "layer": 2,
+          "outline": [[0.75, 0.75], [1, 0.5], [1, 1]],
+          "hinge": {
+            "on": "top",
+            "line": [[0.75, 0.75], [1, 1]],
+            "fold": "valley",
+            "lead": 2.414213562373095
+          }
+        },
+        {
+          "id": "top-left",
+          "layer": 2,
+          "outline": [[0.25, 0.75], [0, 1], [0, 0.5]],
+          "hinge": {
+            "on": "top",
+            "line": [[0.25, 0.75], [0, 1]],
+            "fold": "valley",
+            "lead": 2.414213562373095
+          }
+        },
+        {
+          "id": "bottom-right",
+          "layer": 2,
+          "outline": [[0.75, 0.25], [1, 0], [1, 0.5]],
+          "hinge": {
+            "on": "bottom",
+            "line": [[0.75, 0.25], [1, 0]],
+            "fold": "valley",
+            "lead": 2.414213562373095
+          }
+        },
+        {
+          "id": "bottom-left",
+          "layer": 2,
+          "outline": [[0.25, 0.25], [0, 0.5], [0, 0]],
+          "hinge": {
+            "on": "bottom",
+            "line": [[0.25, 0.25], [0, 0]],
+            "fold": "valley",
+            "lead": 2.414213562373095
+          }
+        }
+      ]
+    },
+    {
+      "id": "points-down",
+      "type": "fold",
+      "caption": "It looks like a wrapped sweet. Pull the two lower points down, to meet at the bottom.",
+      "folds": [
+        {
+          "line": [[0.5, 0.5], [0.75, 0.25]],
+          "moving": [0.9, 0.45],
+          "fold": "valley",
+          "only": ["bottom", "bottom-right"]
+        },
+        {
+          "line": [[0.5, 0.5], [0.25, 0.25]],
+          "moving": [0.1, 0.45],
+          "fold": "valley",
+          "only": ["bottom", "bottom-left"]
+        }
+      ]
+    },
+    {
+      "id": "top-behind",
+      "type": "fold",
+      "caption": "Fold the top half behind, like bending backwards.",
+      "folds": [
+        {
+          "line": [[0, 0.5], [1, 0.5]],
+          "moving": [0.5, 0.6],
+          "fold": "mountain",
+          "name": "upper wings"
+        }
+      ]
+    },
+    {
+      "id": "narrow",
+      "type": "fold",
+      "caption": "Fold in both side corners of the front layer, from the top corner to halfway down the slope.",
+      "folds": [
+        {
+          "line": [[0.75, 0.5], [0.625, 0.125]],
+          "moving": [0.75, 0.25],
+          "fold": "valley",
+          "not": ["upper wings"]
+        },
+        {
+          "line": [[0.25, 0.5], [0.375, 0.125]],
+          "moving": [0.25, 0.25],
+          "fold": "valley",
+          "not": ["upper wings"]
+        }
+      ]
+    },
+    {
+      "id": "in-half",
+      "type": "fold",
+      "caption": "Can you see the wings? Close them, left side over right.",
+      "folds": [
+        {
+          "line": [[0.5, 0], [0.5, 1]],
+          "moving": [0.25, 0.4],
+          "fold": "valley",
+          "name": "left side"
+        }
+      ]
+    },
+    {
+      "id": "wing-one",
+      "type": "fold",
+      "caption": "Fold the top wing back on a slant, so a slim body peeks out. A little more or less is fine.",
+      "folds": [
+        {
+          "line": [[0.5, 0.25], [0.59, 0.5]],
+          "moving": [0.9, 0.45],
+          "fold": "valley",
+          "only": ["left side"],
+          "name": "first wing"
+        }
+      ]
+    },
+    {
+      "id": "flip",
+      "type": "turn",
+      "caption": "Turn it over, like a page.",
+      "axis": [[0.5, 0], [0.5, 1]]
+    },
+    {
+      "id": "wing-two",
+      "type": "fold",
+      "caption": "Fold this wing back too, to match its twin.",
+      "folds": [
+        {
+          "line": [[0.5, 0.25], [0.41, 0.5]],
+          "moving": [0.1, 0.45],
+          "fold": "valley",
+          "not": ["left side"],
+          "name": "second wing"
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "type": "pose",
+      "caption": "Hold the slim body and open both wings. Gently, it's waking up.",
+      "turnings": [
+        { "line": [[0.5, 0.25], [0.41, 0.5]], "moving": [0.9, 0.4], "fold": "valley", "only": ["second wing"], "angle": 62, "flap": 30 },
+        { "line": [[0.5, 0.25], [0.41, 0.5]], "moving": [0.9, 0.4], "fold": "mountain", "only": ["first wing"], "angle": 62, "flap": 30 },
+        { "line": [[0.5, 0], [0.5, 1]], "moving": [0.4, 0.4], "fold": "valley", "not": ["left side"], "angle": 12 },
+        { "line": [[0.5, 0], [0.5, 1]], "moving": [0.4, 0.4], "fold": "mountain", "only": ["left side"], "angle": 12 },
+        { "line": [[0.5, 0], [0.5, 1]], "moving": [0.6, 0.4], "fold": "valley", "angle": 90 }
+      ]
+    }
+  ]
+}
