@@ -1,13 +1,11 @@
 import '@fontsource-variable/figtree';
 import './style.css';
 import { WebGLRenderer } from 'three';
-import { compare } from './compare.ts';
-import type { Model, Step } from './fold/types.ts';
+import type { Model } from './fold/types.ts';
 import { models } from './models/index.ts';
 import { tap } from './phone.ts';
 import { Picker } from './picker.ts';
 import { Player, type Moment } from './player.ts';
-import { Sound } from './sound/sound.ts';
 import { View, type Hold } from './viewer/view.ts';
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -21,10 +19,8 @@ const back = find<HTMLButtonElement>('back');
 const replay = find<HTMLButtonElement>('replay');
 const next = find<HTMLButtonElement>('next');
 const all = find<HTMLButtonElement>('all');
-const mute = find<HTMLButtonElement>('mute');
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const sound = new Sound();
 
 /** While a fold waits, the paper lifts a little a few times, to show what moves. Times are in seconds. */
 const PEEK = { first: 0.7, every: 2.3, long: 1.3, times: 3, far: 0.17 };
@@ -47,31 +43,28 @@ function start(renderer: WebGLRenderer): void {
   let asked = now;
   let born = 0;
   let shown = 0;
-  let wing = 0;
   let screen = -1;
   let hold: Hold | undefined;
   let turning: { x: number; y: number } | undefined;
   /** The step that last snapped shut under the finger. */
   let snapped = -1;
 
-  function hear(moment: Moment, step: Step): void {
+  function felt(moment: Moment): void {
     if (moment === 'press') {
-      sound.press(step.type !== 'crease');
       // A fold that snapped under the finger has been felt already.
       if (snapped !== table?.player.step) tap();
       snapped = -1;
     }
-    if (moment === 'turn') sound.turn();
     if (moment === 'finish') born = now;
   }
 
   function open(id: string): void {
     const model = models[id];
     const view = new View(renderer, model);
-    const player = new Player(model.steps, view.motions.map((m) => m.closedAt), () => still.matches, hear, left.get(id));
+    const player = new Player(model.steps, view.motions.map((m) => m.closedAt), () => still.matches, felt, left.get(id));
     table = { id, model, view, player };
     screen = snapped = -1;
-    shown = wing = 0;
+    shown = 0;
     now = asked = performance.now();
     hold = turning = undefined;
     picker.hide();
@@ -91,18 +84,15 @@ function start(renderer: WebGLRenderer): void {
     left.set(id, player.finished ? 0 : player.screen);
     table = undefined;
     view.dispose();
-    sound.move(0);
     canvas.hidden = words.hidden = all.hidden = true;
     find('model').textContent = '';
     picker.show(id);
   }
 
   const picker = new Picker(find('choose'), find('models'), models, (id) => {
-    sound.wake();
     open(id);
   });
   void picker.draw(renderer, models);
-  if (import.meta.env.VITE_COMPARE) compare(sound, find('choose'));
   all.onclick = close;
 
   const alive = ({ player }: Table) => (player.finished ? (still.matches ? 0 : (now - born) / 1000) : undefined);
@@ -113,7 +103,7 @@ function start(renderer: WebGLRenderer): void {
     const { view, player } = table;
     const passed = Math.max(0, Math.min(64, at - now));
     now = at;
-    const before = player.t, on = player.screen;
+    const on = player.screen;
     player.tick(now);
     if (player.screen !== screen) label(table);
     if (!player.asking || player.screen !== on) asked = now;
@@ -125,8 +115,6 @@ function start(renderer: WebGLRenderer): void {
     const life = alive(table);
     const camera = view.draw({ step: player.step, t: player.t + peek(table), guide: shown, alive: life }, still.matches ? undefined : passed);
 
-    sound.move(player.screen === on ? (Math.abs(player.t - before) / Math.max(1, passed)) * 1700 : 0);
-    if (life !== undefined) beat(table, life);
     if (player.moving || camera || shown !== wanted || peeking(player) || (life !== undefined && life > 0 && life < view.lively)) request();
   }
 
@@ -142,16 +130,6 @@ function start(renderer: WebGLRenderer): void {
     const s = (now - asked) / 1000 - PEEK.first;
     const within = s < 0 ? 1 : (s % PEEK.every) / PEEK.long;
     return within < 1 ? view.motions[player.step].closedAt * PEEK.far * Math.sin(Math.PI * within) ** 2 : 0;
-  }
-
-  /** One soft sound for each downstroke, or each landing. */
-  function beat({ view, model }: Table, life: number): void {
-    const { swing, effort } = view.wings(life);
-    if (wing <= 0 && swing > 0) {
-      if (model.ending === 'hop' || model.ending === 'waddle') sound.land();
-      else sound.flap(effort);
-    }
-    wing = swing;
   }
 
   function label({ model, player }: Table): void {
@@ -174,7 +152,6 @@ function start(renderer: WebGLRenderer): void {
 
   const press = (action: (player: Player) => void) => {
     if (!table) return;
-    sound.wake();
     now = performance.now();
     hold = undefined;
     action(table.player);
@@ -203,7 +180,6 @@ function start(renderer: WebGLRenderer): void {
   canvas.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || !table) return;
     const { view, player } = table;
-    sound.wake();
     canvas.setPointerCapture(e.pointerId);
     const { x, y } = at(e);
     now = performance.now();
@@ -261,7 +237,6 @@ function start(renderer: WebGLRenderer): void {
   }
   canvas.addEventListener('pointerup', (e) => {
     if (!e.isPrimary) return;
-    sound.wake();
     letGo();
   });
   canvas.addEventListener('pointercancel', (e) => {
@@ -272,10 +247,7 @@ function start(renderer: WebGLRenderer): void {
     request();
   });
 
-  document.addEventListener('visibilitychange', () => {
-    sound.rest(document.hidden);
-    request();
-  });
+  document.addEventListener('visibilitychange', request);
   // A phone can take the drawing away while the app is in the background.
   canvas.addEventListener('webglcontextrestored', request);
 
@@ -294,16 +266,6 @@ function start(renderer: WebGLRenderer): void {
 function approach(value: number, goal: number, by: number): number {
   return goal > value ? Math.min(goal, value + by) : Math.max(goal, value - by);
 }
-
-function labelMute(): void {
-  mute.ariaPressed = String(sound.muted);
-  mute.title = sound.muted ? 'Sound is off' : 'Sound is on';
-}
-mute.onclick = () => {
-  sound.setMuted(!sound.muted);
-  labelMute();
-};
-labelMute();
 
 try {
   start(new WebGLRenderer({ canvas, antialias: true, alpha: true }));

@@ -176,11 +176,6 @@ export class View {
     return this.life.long;
   }
 
-  /** How hard the model is moving, for sound, and which way it swings. */
-  wings(alive: number): { swing: number; effort: number } {
-    return this.life.at(alive, this.home);
-  }
-
   private places(step: number, t: number, alive?: number): Matrix4[] {
     const motion = this.motions[step];
     if (alive === undefined) return motion.pose(t);

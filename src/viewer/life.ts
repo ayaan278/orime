@@ -20,19 +20,16 @@ export interface Living {
   swing: number;
   /** Where the whole model is, seen from where it stands. */
   place: Matrix4;
-  /** How hard it is working, for sound. */
-  effort: number;
   /** How far the last step is done. A frog presses its spring together again before it jumps. */
   shape?: number;
 }
 
 function fly(seconds: number, home: Vector3): Living {
   const s = Math.min(FLIGHT, Math.max(0, seconds));
-  const still = { swing: 0, place: new Matrix4(), effort: 0 };
+  const still = { swing: 0, place: new Matrix4() };
   if (s <= 0 || s >= FLIGHT) return still;
   if (s < WAKE) {
-    const eager = smooth(s / WAKE);
-    return { ...still, swing: Math.sin((2 * Math.PI * 2 * s) / WAKE) * 0.6 * Math.min(1, (WAKE - s) * 6), effort: eager * 0.4 };
+    return { ...still, swing: Math.sin((2 * Math.PI * 2 * s) / WAKE) * 0.6 * Math.min(1, (WAKE - s) * 6) };
   }
   if (s < LAND) {
     const a = s - WAKE;
@@ -49,7 +46,7 @@ function fly(seconds: number, home: Vector3): Living {
       .multiply(new Matrix4().makeRotationZ(-0.3 * Math.sin(round) * aloft))
       .multiply(new Matrix4().makeRotationY(0.16 * Math.sin(round * 2) * aloft))
       .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
-    return { swing: beat * (0.35 + 0.65 * aloft) * smooth((AIR - a) / 0.3) * smooth(a / 0.2), place, effort: aloft };
+    return { swing: beat * (0.35 + 0.65 * aloft) * smooth((AIR - a) / 0.3) * smooth(a / 0.2), place };
   }
   const rest = s - LAND;
   const stretch = Math.max(0, Math.sin((2 * Math.PI * (rest - 0.8)) / 1.9));
@@ -72,7 +69,7 @@ function float(seconds: number, home: Vector3): Living {
     .multiply(new Matrix4().makeRotationY(pitch))
     .multiply(new Matrix4().makeRotationX(roll))
     .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
-  return { swing: Math.sin(2.5 * s), place, effort: sway * 0.5 };
+  return { swing: Math.sin(2.5 * s), place };
 }
 
 /** One jump, in seconds: press down, fly, land and settle. */
@@ -91,7 +88,7 @@ const FAR = 0.34;
 /** The frog presses down, jumps away, turns round in the air, and comes home. */
 function hop(seconds: number, home: Vector3): Living {
   const s = Math.min(JUMP * JUMPS.length, Math.max(0, seconds));
-  if (s <= 0 || s >= JUMP * JUMPS.length) return { swing: 0, place: new Matrix4(), effort: 0 };
+  if (s <= 0 || s >= JUMP * JUMPS.length) return { swing: 0, place: new Matrix4() };
   const n = Math.floor(s / JUMP);
   const now = s - n * JUMP;
   const to = JUMPS[n], from = JUMPS[n - 1] ?? { to: 0, turn: 0 };
@@ -108,7 +105,7 @@ function hop(seconds: number, home: Vector3): Living {
     .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
   const shape = landed > 0 ? 1 - 0.45 * Math.exp(-landed * 9) * Math.sin(Math.min(Math.PI, landed * 16))
     : air > 0 ? 1 : 1 - 0.75 * smooth(now / 0.4) * (1 - smooth((now - PRESS + 0.06) / 0.06));
-  return { swing: air > 0 && landed < 0 ? -1 : 1, place, effort: 0.7, shape };
+  return { swing: air > 0 && landed < 0 ? -1 : 1, place, shape };
 }
 
 const BEATING = 7.5;
@@ -122,7 +119,7 @@ function flap(seconds: number, home: Vector3): Living {
     .makeTranslation(home.x, home.y, 0.035 * busy * (1 - Math.cos(2 * Math.PI * 1.15 * s - 0.6)))
     .multiply(new Matrix4().makeRotationY(-0.09 * busy * Math.sin(2 * Math.PI * 1.15 * s - 0.9)))
     .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
-  return { swing, place, effort: busy };
+  return { swing, place };
 }
 
 const WALK = 7;
@@ -132,7 +129,7 @@ const ROUND = 0.2;
 /** The duck waddles once around and comes back to where it stood. */
 function waddle(seconds: number, home: Vector3): Living {
   const s = Math.min(WALK, Math.max(0, seconds));
-  if (s <= 0 || s >= WALK) return { swing: 0, place: new Matrix4(), effort: 0 };
+  if (s <= 0 || s >= WALK) return { swing: 0, place: new Matrix4() };
   // It sets off gently and slows down before it stops.
   const gone = s / WALK - Math.sin((2 * Math.PI * s) / WALK) / (2 * Math.PI);
   const busy = smooth(s / 0.8) * smooth((WALK - s) / 0.8);
@@ -144,7 +141,7 @@ function waddle(seconds: number, home: Vector3): Living {
     .multiply(new Matrix4().makeRotationZ(turned))
     .multiply(new Matrix4().makeRotationX(0.13 * step * busy))
     .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
-  return { swing: step, place, effort: 0.5 * busy };
+  return { swing: step, place };
 }
 
 /** How each kind of model comes alive, and for how many seconds. */

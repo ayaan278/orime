@@ -12,7 +12,6 @@ for (const [name, { long, at }] of Object.entries(LIVES)) {
   test(`${name}: it starts where the model stands, and comes back there`, () => {
     for (const s of [0, long, long + 5]) {
       spots(s).forEach((p, i) => assert.ok(p.distanceTo([home, new Vector3(0.8, 0.5, 0.1)][i]) < 1e-6, `${s} seconds`));
-      assert.ok(Math.abs(at(s, home).effort * at(s, home).swing) < 1e-9);
       assert.equal(at(s, home).shape ?? 1, 1);
     }
   });

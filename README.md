@@ -26,10 +26,9 @@ npm run dev
 To open it on a phone on the same Wi-Fi, use `npm run dev -- --host` and visit the network address it prints.
 
 ```bash
-npm test        # checks the paper (no stretching, tearing or passing through itself), the arrows, the drag and the sounds
+npm test        # checks the paper (no stretching, tearing or passing through itself), the arrows and the drag
 npm run build   # type-checks, then builds into dist/
 npm run models  # works out the boat, duck, frog and crane again, after a change in scripts/models/
-npm run compare # the same page, with a switch between two paper sounds, thin and soft
 npm run page    # packs the build into one file, orime.html, to send or host
 ```
 
@@ -68,4 +67,3 @@ To change it:
 - `src/player.ts` keeps the place: next, back, replay, and a fold held in the hand.
 - `src/phone.ts` is the only code that knows about the phone. It gives a soft tap when paper meets paper.
 - `ios/` is the iPhone app: [Capacitor](https://capacitorjs.com) around the same web build.
-- `src/sound/` works out the paper sounds from how real paper crackles: many tiny snaps, a few loud ones, and the rub of a finger. The sound follows the paper, so a slow fold ticks and a still one is silent. There are no sound files, so there is nothing to license or download.

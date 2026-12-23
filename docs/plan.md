@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 3, 23 December 2026. There are now five models and a screen to choose one. Every step has arrows, drag and sound, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 3, 23 December 2026. There are now five models and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -19,7 +19,7 @@ Version 3, 23 December 2026. There are now five models and a screen to choose on
 - Progress is a row of small crease marks, not a progress bar
 - Paper has a coloured front and pale back, and each model has its own colour
 - Plain background, soft shadow, subtle paper grain, one clean sans font
-- Soft fold sound, with mute. It crackles as the paper moves and ends with a finger running along the crease. Nothing sounds before the first touch, or while the paper is still.
+- No sound. Several folding sounds were tried and none was good enough, so every sound is out.
 - Avoid cherry blossoms, brush fonts, badges, streaks and pop-ups
 - Always include Back, Next and Replay buttons, and support reduced motion
 

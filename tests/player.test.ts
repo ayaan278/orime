@@ -148,14 +148,14 @@ test('nothing can be dragged on the blank sheet or the finished model', () => {
   assert.equal(p.player.grab(), false);
 });
 
-test('each fold makes its own sounds, once', () => {
+test('each fold is felt once, as it closes', () => {
   const p = setUp();
   p.next(); p.next(); p.finish();
-  assert.deepEqual(p.said, ['lift', 'press']);
+  assert.deepEqual(p.said, ['press']);
   p.next(); p.finish();
-  assert.deepEqual(p.said.slice(2), ['lift', 'turn']);
+  assert.deepEqual(p.said, ['press'], 'turning over is not a fold');
   p.back(); p.finish();
-  assert.equal(p.said.length, 4, 'going back is quiet');
+  assert.deepEqual(p.said, ['press'], 'going back is not felt');
   p.next(); p.finish(); p.next(); p.finish();
   assert.equal(p.said.at(-1), 'finish');
 });
