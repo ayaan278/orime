@@ -136,6 +136,6 @@ export interface Model {
   /** What a tap does then, in a few words. */
   tap: string;
   /** How the finished model comes alive. */
-  ending: 'fly' | 'float' | 'hop' | 'glide';
+  ending: 'fly' | 'float' | 'hop' | 'flap';
   steps: Step[];
 }

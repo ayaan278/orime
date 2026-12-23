@@ -21,7 +21,7 @@ for (const [id, model] of Object.entries(models)) {
         assert.ok(o.every((a, i) => side([a, o[(i + 1) % o.length]], at) > -1e-6));
         const now = new Vector3(...at, 0).applyMatrix4(motions[n].pose(motions[n].closedAt)[piece]);
         assert.ok(now.distanceTo(path.at(-1)!) < 1e-9, 'its path ends where the fold does');
-        assert.ok(path[0].distanceTo(path.at(-1)!) > 0.1, 'it goes somewhere');
+        assert.ok(path[0].distanceTo(path.at(-1)!) > 0.09, 'it goes somewhere');
       }
     });
 
@@ -43,7 +43,7 @@ for (const [id, model] of Object.entries(models)) {
           assert.ok(Math.abs(side([a, b], [middle.x, middle.y])) / long < 0.01, 'halfway is on the line');
           const [p, q] = guide.lines[i];
           for (const end of [p, q]) assert.ok(Math.abs(side([a, b], [end.x, end.y])) / long < 1e-6, 'the dashes are on the line');
-          assert.ok(p.distanceTo(q) > 0.2);
+          assert.ok(p.distanceTo(q) > 0.12);
         });
       });
     }

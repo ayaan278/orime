@@ -87,10 +87,13 @@ function start(view: View): void {
     return within < 1 ? view.motions[player.step].closedAt * PEEK.far * Math.sin(Math.PI * within) ** 2 : 0;
   }
 
-  /** One soft sound for each downstroke. */
+  /** One soft sound for each downstroke, or each landing. */
   function beat(life: number): void {
     const { swing, effort } = view.wings(life);
-    if (wing <= 0 && swing > 0) sound.flap(effort);
+    if (wing <= 0 && swing > 0) {
+      if (model.ending === 'hop') sound.press(false);
+      else sound.flap(effort);
+    }
     wing = swing;
   }
 

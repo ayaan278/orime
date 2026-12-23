@@ -81,7 +81,7 @@ export class Stage {
   }
 
   /** The closest view that keeps every point on screen, with equal room on opposite sides. */
-  frame(points: Vector3[], square: 0 | 1, low: 0 | 1 = 0): Frame {
+  frame(points: Vector3[], square: 0 | 1, low = 0): Frame {
     const { from, across, upward } = this.axes({ square, low });
     const y = Math.tan((this.camera.fov * Math.PI) / 360);
     const reach = (axis: Vector3, room: number) => {

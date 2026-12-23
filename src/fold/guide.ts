@@ -44,7 +44,7 @@ export function guideOf(step: Step, motion: Motion): Guide {
 
 function arrowOf(step: Step): Guide['arrow'] {
   switch (step.type) {
-    case 'crease': return 'open-again';
+    case 'crease': return step.folds[0].fold === 'mountain' ? 'behind' : 'open-again';
     case 'form': return step.arrow ?? 'over';
     case 'turn': return 'turn';
     case 'pose': return 'open';
@@ -71,15 +71,18 @@ function gripsOf(step: Step, motion: Motion, end?: Piece[]): Grip[] {
     });
     const xs = best.points.map((c) => c.q[0]), ys = best.points.map((c) => c.q[1]);
     const middle: Point = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-    return hold(motion, middle, best.points.map((c) => c.i), onTop);
+    const holds = best.points.map((c) => c.i);
+    // Between two legs there is nothing to hold. Then take a corner.
+    return hold(motion, middle, holds, onTop) ?? hold(motion, best.points[0].q, holds, onTop)!;
   };
 
   switch (step.type) {
     case 'crease':
     case 'fold':
-      return step.folds.map(({ line, moving }) => {
+      return step.folds.map(({ line, moving, name }) => {
         const facing = Math.sign(side(line, moving));
-        return furthest(line, (_, centre) => Math.sign(side(line, centre)) === facing);
+        const mine = (i: number) => step.type === 'crease' || !name || motion.end[i].names.includes(name);
+        return furthest(line, (i, centre) => mine(i) && Math.sign(side(line, centre)) === facing);
       });
     case 'turn':
       return [furthest(step.axis, (_, centre) => side(step.axis, centre) > -1e-9, 1)];
@@ -99,7 +102,7 @@ function gripsOf(step: Step, motion: Motion, end?: Piece[]): Grip[] {
 }
 
 /** Fix a grip to the topmost of the pieces that hold this point, and follow it through the fold. */
-function hold(motion: Motion, spot: Point, among: number[], height: (i: number) => number): Grip {
+function hold(motion: Motion, spot: Point, among: number[], height: (i: number) => number): Grip | undefined {
   const place = motion.pose(0);
   const holds = [...new Set(among)].sort((a, b) => height(b) - height(a));
   const candidates = holds.map((i) => {
@@ -109,8 +112,8 @@ function hold(motion: Motion, spot: Point, among: number[], height: (i: number) 
   const inside = candidates.find(({ i, at }) => {
     const o = motion.outlines[i];
     return o.every((a, k) => side([a, o[(k + 1) % o.length]], at) >= -1e-6);
-  }) ?? candidates[0];
-  return follow(motion, inside.i, inside.at);
+  });
+  return inside && follow(motion, inside.i, inside.at);
 }
 
 function follow(motion: Motion, piece: number, at: Point): Grip {

@@ -22,6 +22,8 @@ export interface Living {
   place: Matrix4;
   /** How hard it is working, for sound. */
   effort: number;
+  /** How far the last step is done. A frog presses its spring together again before it jumps. */
+  shape?: number;
 }
 
 function fly(seconds: number, home: Vector3): Living {
@@ -73,10 +75,46 @@ function float(seconds: number, home: Vector3): Living {
   return { swing: Math.sin(2.5 * s), place, effort: sway * 0.5 };
 }
 
+/** One jump, in seconds: press down, fly, land and settle. */
+const PRESS = 0.55;
+const LEAP = 0.62;
+const JUMP = 1.75;
+/** Away, round, back home, and round again. How far each jump goes, how high, and how far it turns. */
+const JUMPS = [
+  { to: 1, high: 0.3, turn: 0 },
+  { to: 1, high: 0.2, turn: Math.PI },
+  { to: 0, high: 0.3, turn: Math.PI },
+  { to: 0, high: 0.2, turn: 2 * Math.PI },
+];
+const FAR = 0.34;
+
+/** The frog presses down, jumps away, turns round in the air, and comes home. */
+function hop(seconds: number, home: Vector3): Living {
+  const s = Math.min(JUMP * JUMPS.length, Math.max(0, seconds));
+  if (s <= 0 || s >= JUMP * JUMPS.length) return { swing: 0, place: new Matrix4(), effort: 0 };
+  const n = Math.floor(s / JUMP);
+  const now = s - n * JUMP;
+  const to = JUMPS[n], from = JUMPS[n - 1] ?? { to: 0, turn: 0 };
+  const air = Math.min(1, Math.max(0, (now - PRESS) / LEAP));
+  const landed = now - PRESS - LEAP;
+  const high = to.high * 4 * air * (1 - air);
+  const gone = from.to + (to.to - from.to) * air;
+  // Nose up on the way up, and level again just before it lands.
+  const nose = 0.5 * Math.sin(2 * Math.PI * Math.min(1, air)) * (1 - air);
+  const place = new Matrix4()
+    .makeTranslation(home.x, home.y + FAR * gone, high)
+    .multiply(new Matrix4().makeRotationZ(from.turn + (to.turn - from.turn) * smooth(air)))
+    .multiply(new Matrix4().makeRotationX(nose))
+    .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
+  const shape = landed > 0 ? 1 - 0.45 * Math.exp(-landed * 9) * Math.sin(Math.min(Math.PI, landed * 16))
+    : air > 0 ? 1 : 1 - 0.75 * smooth(now / 0.4) * (1 - smooth((now - PRESS + 0.06) / 0.06));
+  return { swing: air > 0 && landed < 0 ? -1 : 1, place, effort: 0.7, shape };
+}
+
 /** How each kind of model comes alive, and for how many seconds. */
 export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, home: Vector3): Living }> = {
   fly: { long: FLIGHT, at: fly },
   float: { long: VOYAGE, at: float },
-  hop: { long: FLIGHT, at: fly },
-  glide: { long: FLIGHT, at: fly },
+  hop: { long: JUMP * JUMPS.length, at: hop },
+  flap: { long: FLIGHT, at: fly },
 };

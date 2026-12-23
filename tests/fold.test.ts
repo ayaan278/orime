@@ -166,6 +166,9 @@ function contains(o: Point[], p: Point): boolean {
   return o.every((a, i) => side([a, o[(i + 1) % o.length]], p) >= -1e-12);
 }
 
+/** Where two piles meet, their edges may rub by a few layers of paper. That is well under a pixel, and not a hole. */
+const RUB = 8 * LAYER_GAP;
+
 /** Does an edge of a cross the face of b? */
 function pierces(a: Point[], ma: Matrix4, b: Point[], intoB: Matrix4): boolean {
   const o = inset(a).map((p) => at(ma, p).applyMatrix4(intoB));
@@ -173,7 +176,11 @@ function pierces(a: Point[], ma: Matrix4, b: Point[], intoB: Matrix4): boolean {
     const q = o[(i + 1) % o.length];
     if (p.z * q.z >= 0) return false;
     const s = p.z / (p.z - q.z);
-    return contains(inset(b), [p.x + s * (q.x - p.x), p.y + s * (q.y - p.y)]);
+    const hit: Point = [p.x + s * (q.x - p.x), p.y + s * (q.y - p.y)];
+    return contains(inset(b), hit) && b.every((c, k) => {
+      const d = b[(k + 1) % b.length];
+      return side([c, d], hit) / Math.hypot(d[0] - c[0], d[1] - c[1]) > RUB;
+    });
   });
 }
 

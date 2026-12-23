@@ -28,6 +28,9 @@ const SNAP = 0.14;
 /** Grips closer than this, in pixels, are taken together. */
 const TOGETHER = 16;
 
+/** How far down the camera comes for each finished model. A boat shows its side, a frog its back. */
+const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8 };
+
 /** Shows any model at any moment. It only reads the step data. */
 export class View {
   readonly stage: Stage;
@@ -44,7 +47,7 @@ export class View {
   private readonly scene: number[];
   private readonly square: (0 | 1)[];
   /** Scenes where the model stands up, seen from lower down. */
-  private readonly low: (0 | 1)[];
+  private readonly low: number[];
   private readonly life: (typeof LIVES)[Model['ending']];
   private readonly water?: Water;
   private readonly span: number;
@@ -80,7 +83,7 @@ export class View {
     this.reach.push(Array.from({ length: 60 }, (_, i) =>
       everywhere(this.motions[last], this.places(last, 1, (i / 60) * this.life.long))).flat());
     this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0) as 0 | 1), model.ending === 'fly' ? 1 : 0];
-    this.low = [...model.steps.map(() => 0 as const), model.steps.at(-1)!.type === 'form' ? 1 : 0];
+    this.low = [...model.steps.map(() => 0), LOW[model.ending]];
     this.low[last] = this.low[last + 1];
     this.stage.scene.add(this.paper.group, this.drawing.group);
     if (model.ending === 'float') {
@@ -176,8 +179,8 @@ export class View {
   private places(step: number, t: number, alive?: number): Matrix4[] {
     const motion = this.motions[step];
     if (alive === undefined) return motion.pose(t);
-    const { swing, place: at } = this.life.at(alive, this.home);
-    return (motion.flap?.(swing) ?? motion.pose(1)).map((m) => m.premultiply(at));
+    const { swing, shape = 1, place: at } = this.life.at(alive, this.home);
+    return (motion.flap?.(swing) ?? motion.pose(shape)).map((m) => m.premultiply(at));
   }
 
   private covers(outline: Point[], at: Matrix4, x: number, y: number): boolean {
