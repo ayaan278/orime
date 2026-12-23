@@ -29,7 +29,7 @@ const SNAP = 0.14;
 const TOGETHER = 16;
 
 /** How far down the camera comes for each finished model. A boat shows its side, a frog its back. */
-const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8 };
+const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8 };
 
 /** Shows any model at any moment. It only reads the step data. */
 export class View {

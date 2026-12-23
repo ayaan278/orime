@@ -107,6 +107,7 @@ function arrowPaths(guide: Guide, eye: Vector3, pixel: number): Vector3[][] {
       // Where four arrows meet, each stops well short, so their heads stay apart.
       return grips.map((g) => trim(flatter(g, eye), 24 * pixel, meeting && guide.lines.length > 2 ? 0.3 * g.path[0].distanceTo(g.path.at(-1)!) : 10 * pixel));
     }
+    case 'inside': return grips.map((g) => trim(arc(g), 24 * pixel, 8 * pixel));
     case 'open-again': return grips.map((g) => trim(flatter(g, eye), 24 * pixel, (grips.length > 2 ? 24 : grips.length > 1 ? 14 : 8) * pixel));
     case 'open': return grips.map((g) => trim(g.path, 24 * pixel, 4 * pixel));
     case 'behind': return hooks(guide);
@@ -124,6 +125,16 @@ function flatter({ path }: Grip, eye: Vector3): Vector3[] {
   return path.map((p, i) => p.clone()
     .setZ(floor + (p.z - floor) * 0.5)
     .addScaledVector(aside, 0.13 * Math.sin((Math.PI * i) / (path.length - 1))));
+}
+
+/** A low bow from where a point is to where it will be. */
+function arc({ path }: Grip): Vector3[] {
+  const from = path[0], to = path.at(-1)!;
+  const high = 0.35 * from.distanceTo(to);
+  return path.map((_, i) => {
+    const u = i / (path.length - 1);
+    return from.clone().lerp(to, u).add(new Vector3(0, 0, high * Math.sin(Math.PI * u)));
+  });
 }
 
 /** Arrows that go round behind the model. They reach past the paper, so the view has to leave room for them. */

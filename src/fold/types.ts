@@ -95,6 +95,8 @@ export interface FormStep extends StepBase {
   type: 'form';
   /** New folds to cut first, read on the model as it lies. */
   cuts?: Pick<Turning, 'line' | 'only' | 'not'>[];
+  /** Where paper bows softly instead of folding, from edge to edge of a piece on the open sheet. These leave no mark. */
+  bends?: Line[];
   bodies: Body[];
   /** The height in the pile that the folds turn around, before and after. Layers keep their distance from it. */
   level?: [number, number];
@@ -102,7 +104,8 @@ export interface FormStep extends StepBase {
   grips: Point[];
   /** Folds worth a dashed line. */
   lines?: Line[];
-  arrow?: 'over' | 'open';
+  /** `inside` leads straight to where a point ends up, however the paper gets there. */
+  arrow?: 'over' | 'open' | 'inside';
 }
 
 /** Turn the whole model over. */
@@ -134,12 +137,14 @@ export interface Model {
   paper: { up: string; down: string };
   /** How wide the sheet is, if it isn't square. It is always 1 from bottom to top. */
   width?: number;
+  /** Start with a corner towards you, instead of an edge. Everything on the table is measured with the sheet lying like that. */
+  diamond?: true;
   intro: string;
   /** What to say once the model is finished. */
   finish: string;
   /** What a tap does then, in a few words. */
   tap: string;
   /** How the finished model comes alive. */
-  ending: 'fly' | 'float' | 'hop' | 'flap';
+  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle';
   steps: Step[];
 }

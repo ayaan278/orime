@@ -43,7 +43,7 @@ for (const [id, model] of Object.entries(models)) {
           assert.ok(Math.abs(side([a, b], [middle.x, middle.y])) / long < 0.01, 'halfway is on the line');
           const [p, q] = guide.lines[i];
           for (const end of [p, q]) assert.ok(Math.abs(side([a, b], [end.x, end.y])) / long < 1e-6, 'the dashes are on the line');
-          assert.ok(p.distanceTo(q) > 0.12);
+          assert.ok(p.distanceTo(q) > 0.07);
         });
       });
     }

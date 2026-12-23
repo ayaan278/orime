@@ -111,10 +111,33 @@ function hop(seconds: number, home: Vector3): Living {
   return { swing: air > 0 && landed < 0 ? -1 : 1, place, effort: 0.7, shape };
 }
 
+const WALK = 7;
+const STEPS = 14;
+const ROUND = 0.2;
+
+/** The duck waddles once around and comes back to where it stood. */
+function waddle(seconds: number, home: Vector3): Living {
+  const s = Math.min(WALK, Math.max(0, seconds));
+  if (s <= 0 || s >= WALK) return { swing: 0, place: new Matrix4(), effort: 0 };
+  // It sets off gently and slows down before it stops.
+  const gone = s / WALK - Math.sin((2 * Math.PI * s) / WALK) / (2 * Math.PI);
+  const busy = smooth(s / 0.8) * smooth((WALK - s) / 0.8);
+  const turned = -2 * Math.PI * gone;
+  const step = Math.sin(Math.PI * STEPS * gone);
+  const place = new Matrix4()
+    // It faces left and turns to its right, so the middle of the round lies behind it.
+    .makeTranslation(home.x - ROUND * Math.sin(-turned), home.y + ROUND * (1 - Math.cos(turned)), 0.012 * Math.abs(step) * busy)
+    .multiply(new Matrix4().makeRotationZ(turned))
+    .multiply(new Matrix4().makeRotationX(0.13 * step * busy))
+    .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
+  return { swing: step, place, effort: 0.5 * busy };
+}
+
 /** How each kind of model comes alive, and for how many seconds. */
 export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, home: Vector3): Living }> = {
   fly: { long: FLIGHT, at: fly },
   float: { long: VOYAGE, at: float },
+  waddle: { long: WALK, at: waddle },
   hop: { long: JUMP * JUMPS.length, at: hop },
   flap: { long: FLIGHT, at: fly },
 };

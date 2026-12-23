@@ -45,9 +45,17 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const up = (z: number) => new Matrix4().makeTranslation(0, 0, z);
 const open = (outline: Point[]): Piece => ({ outline, place: new Matrix4(), layer: 0, names: [] });
 
+/** The sheet before the first fold. */
+export function blank({ width = 1, diamond }: Pick<Model, 'width' | 'diamond'>): Piece {
+  const place = diamond
+    ? new Matrix4().makeTranslation(width / 2, 0.5, 0).multiply(new Matrix4().makeRotationZ(Math.PI / 4)).multiply(new Matrix4().makeTranslation(-width / 2, -0.5, 0))
+    : new Matrix4();
+  return { ...open(sheet(width)), place };
+}
+
 /** Follow a whole model from the blank sheet. Each step starts from the paper the last one left. */
 export function follow(model: Model): Motion[] {
-  let now: Piece[] = [open(sheet(model.width))];
+  let now: Piece[] = [blank(model)];
   return model.steps.map((step) => {
     try {
       const motion = motionOf(step, now);
@@ -190,8 +198,10 @@ function curlOver(axis: Line, sheet: Piece): Motion {
   const [a, b] = axis;
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const left = new Vector3(-(b[1] - a[1]) / length, (b[0] - a[0]) / length, 0);
+  const reach = sheet.outline.map((p) => side(axis, onTable(sheet.place, p)) / length);
+  const right = Math.min(...reach), wide = Math.max(...reach) - right;
   // How far across a point lies, from 0 at the right edge to 1 at the left.
-  const across = (p: Point) => side(axis, onTable(sheet.place, p)) / length + 0.5;
+  const across = (p: Point) => (side(axis, onTable(sheet.place, p)) / length - right) / wide;
 
   const outlines: Point[][] = [];
   let rest = sheet.outline;
@@ -218,12 +228,12 @@ function curlOver(axis: Line, sheet: Piece): Motion {
       const joints = [{ out: 0, z: 0 }];
       for (const turn of angle) {
         const { out, z } = joints.at(-1)!;
-        joints.push({ out: out + Math.cos(turn) / STRIPS, z: z + Math.sin(turn) / STRIPS });
+        joints.push({ out: out + (Math.cos(turn) * wide) / STRIPS, z: z + (Math.sin(turn) * wide) / STRIPS });
       }
       const middle = joints.reduce((s, j) => s + j.out, 0) / joints.length;
       return angle.map((turn, i) => {
         const to = left.clone().multiplyScalar(joints[i].out - middle).setZ(joints[i].z);
-        const from = left.clone().multiplyScalar(0.5 - i / STRIPS);
+        const from = left.clone().multiplyScalar(-right - (i / STRIPS) * wide);
         return new Matrix4()
           .makeTranslation(to)
           .multiply(around(axis, turn))
@@ -301,7 +311,7 @@ function collapse({ parts }: CollapseStep, from: Piece[]): Motion {
 }
 
 /** Several folds at once, on a model that is already folded. */
-function form({ cuts = [], bodies, lines = [], level = [0, 0] }: FormStep, from: Piece[]): Motion {
+function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: FormStep, from: Piece[]): Motion {
   let pieces = from;
   const creases: Line[] = [];
   for (const cut of cuts) {
@@ -313,6 +323,7 @@ function form({ cuts = [], bodies, lines = [], level = [0, 0] }: FormStep, from:
       return [{ ...piece, outline: above }, { ...piece, outline: below }];
     });
   }
+  for (const bend of bends) pieces = pieces.flatMap((piece) => bent(piece, bend));
   const at = new Map(bodies.map((b, i) => [b.id, i]));
   bodies.forEach(({ id, on }, i) => {
     if (on && !(at.get(on)! < i)) throw new Error(`"${id}" must come after "${on}", the body it hangs from.`);
@@ -378,6 +389,15 @@ function form({ cuts = [], bodies, lines = [], level = [0, 0] }: FormStep, from:
   };
 }
 
+/** The piece in two, if this line runs through it from one edge to another. */
+export function bent(piece: Piece, bend: Line): Piece[] {
+  const middle: Point = [(bend[0][0] + bend[1][0]) / 2, (bend[0][1] + bend[1][1]) / 2];
+  const { outline } = piece;
+  const inside = outline.every((a, k) => side([a, outline[(k + 1) % outline.length]], middle) > 1e-9);
+  const { above, below } = split(outline, (p) => side(bend, p));
+  return inside && above.length && below.length ? [{ ...piece, outline: above }, { ...piece, outline: below }] : [piece];
+}
+
 /**
  * The pile after a form. Bodies on the same level lie side by side, so they are lined up to keep each sheet of paper
  * level where it runs from one to the next.
@@ -413,7 +433,9 @@ function piled(pieces: Piece[], body: number[], bodies: Body[], facing: number[]
     for (const i of here) result[i] = under + height[i] - low;
     under = Math.max(...here.map((i) => result[i])) + 1;
   }
-  return result;
+  // Close the gaps, so the pile is no higher than its paper.
+  const levels = [...new Set(result)].sort((x, y) => x - y);
+  return result.map((v) => levels.indexOf(v));
 }
 
 function turnAt({ turn = 0, lead }: Body, p: number): number {

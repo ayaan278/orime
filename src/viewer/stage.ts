@@ -132,7 +132,8 @@ export class Stage {
     this.now = close < 0.0015 ? goal : next;
     const { target, distance, low } = this.now;
     // Light the side that a standing model shows us.
-    this.sun.position.y = 1.5 - 1.9 * low;
+    this.sun.position.y = 1.5 - 2.3 * low;
+    this.sun.position.z = 2.6 - 0.7 * low;
     this.camera.position.copy(target).addScaledVector(this.axes(this.now).from, distance);
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();

@@ -146,7 +146,7 @@ function start(renderer: WebGLRenderer): void {
   function beat({ view, model }: Table, life: number): void {
     const { swing, effort } = view.wings(life);
     if (wing <= 0 && swing > 0) {
-      if (model.ending === 'hop') sound.press(false);
+      if (model.ending === 'hop' || model.ending === 'waddle') sound.press(false);
       else sound.flap(effort);
     }
     wing = swing;

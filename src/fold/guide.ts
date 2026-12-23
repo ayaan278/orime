@@ -22,7 +22,7 @@ export interface Guide {
   /** The middle of the model as it lies, and how wide it is. */
   centre: Vector3;
   width: number;
-  arrow: 'over' | 'open-again' | 'behind' | 'turn' | 'open';
+  arrow: 'over' | 'inside' | 'open-again' | 'behind' | 'turn' | 'open' | 'inside';
 }
 
 const SAMPLES = 48;
@@ -93,7 +93,9 @@ function gripsOf(step: Step, motion: Motion, end?: Piece[]): Grip[] {
       return step.grips.map((at) => {
         const piece = motion.outlines.findIndex((o) => o.every((a, k) => side([a, o[(k + 1) % o.length]], at) >= -1e-9) && motion.moves[motion.outlines.indexOf(o)]);
         if (piece < 0) throw new Error(`Step "${step.id}": nothing that moves is at ${at}.`);
-        return follow(motion, piece, at);
+        const grip = follow(motion, piece, at);
+        // The point goes a long way round, so the finger's own way sets the pace.
+        return step.arrow === 'inside' ? { ...grip, share: grip.share.map((_, i) => i / SAMPLES) } : grip;
       });
     case 'pose':
       return step.turnings.filter((t) => t.flap).map((t) =>
