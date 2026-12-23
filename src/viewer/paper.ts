@@ -12,12 +12,13 @@ import { Grain } from './grain.ts';
  */
 export class Paper {
   readonly group = new Group();
-  readonly grain = new Grain();
+  readonly grain: Grain;
   private readonly faces: Mesh<BufferGeometry, MeshStandardMaterial>[];
   private outlines: Point[][] = [];
   private seams: Seam[] = [];
 
-  constructor(colours: Model['paper']) {
+  constructor(colours: Model['paper'], width?: number) {
+    this.grain = new Grain(width);
     const look = { map: this.grain.texture, roughness: 0.95 };
     this.faces = [
       // One face casts for both. It must cast from either side, whichever way the paper is turned.

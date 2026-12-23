@@ -1,7 +1,7 @@
 import type { Step } from './fold/types.ts';
 
 const DURATION: Record<Step['type'], number> = {
-  crease: 2900, fold: 2100, collapse: 3400, turn: 2300, pose: 2900,
+  crease: 2900, fold: 2100, collapse: 3400, form: 3200, turn: 2300, pose: 2900,
 };
 const BACK_SPEED = 1.6;
 const REWIND_SPEED = 7;

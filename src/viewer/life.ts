@@ -1,10 +1,11 @@
 import { Matrix4, Vector3 } from 'three';
+import type { Model } from '../fold/types.ts';
 
 /** The butterfly wakes, flies a small round, lands, and stretches its wings a few times before it rests. */
 const WAKE = 1.1;
 const AIR = 4.4;
 const LAND = WAKE + AIR;
-export const FLIGHT = LAND + 6.5;
+const FLIGHT = LAND + 6.5;
 /** How far it strays from where it stands. */
 const ROAM = new Vector3(0.09, 0.05, 0.26);
 
@@ -14,17 +15,16 @@ const smooth = (v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export interface Flying {
-  /** How far the wings swing, from -1 (up) to 1 (down). */
+export interface Living {
+  /** How far the moving part swings, from -1 to 1. For wings, 1 is down. */
   swing: number;
-  /** Where the whole butterfly is, seen from where it stands. */
+  /** Where the whole model is, seen from where it stands. */
   place: Matrix4;
-  /** How hard the wings are working, for sound. */
+  /** How hard it is working, for sound. */
   effort: number;
 }
 
-/** @param seconds since the butterfly was finished, or tapped */
-export function fly(seconds: number, home: Vector3): Flying {
+function fly(seconds: number, home: Vector3): Living {
   const s = Math.min(FLIGHT, Math.max(0, seconds));
   const still = { swing: 0, place: new Matrix4(), effort: 0 };
   if (s <= 0 || s >= FLIGHT) return still;
@@ -53,3 +53,30 @@ export function fly(seconds: number, home: Vector3): Flying {
   const stretch = Math.max(0, Math.sin((2 * Math.PI * (rest - 0.8)) / 1.9));
   return { ...still, swing: -0.45 * stretch * smooth((FLIGHT - s) / 1.2) * smooth((rest - 0.8) * 4) };
 }
+
+const VOYAGE = 16;
+
+/** The boat settles on the water, rocks, and slowly comes to rest. */
+function float(seconds: number, home: Vector3): Living {
+  const s = Math.min(VOYAGE, Math.max(0, seconds));
+  // One good push at the start, dying away.
+  const sway = smooth(s / 0.5) * Math.exp(-s / 5.5) * smooth((VOYAGE - s) / 3);
+  const roll = 0.17 * Math.sin(2.5 * s) * sway;
+  const pitch = 0.075 * Math.sin(1.7 * s + 0.6) * sway;
+  const turned = 0.12 * Math.sin(0.55 * s) * sway;
+  const place = new Matrix4()
+    .makeTranslation(home.x + 0.02 * Math.sin(0.9 * s) * sway, home.y, 0.012 * Math.sin(2.1 * s) * sway)
+    .multiply(new Matrix4().makeRotationZ(turned))
+    .multiply(new Matrix4().makeRotationY(pitch))
+    .multiply(new Matrix4().makeRotationX(roll))
+    .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
+  return { swing: Math.sin(2.5 * s), place, effort: sway * 0.5 };
+}
+
+/** How each kind of model comes alive, and for how many seconds. */
+export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, home: Vector3): Living }> = {
+  fly: { long: FLIGHT, at: fly },
+  float: { long: VOYAGE, at: float },
+  hop: { long: FLIGHT, at: fly },
+  glide: { long: FLIGHT, at: fly },
+};

@@ -2,10 +2,11 @@ import { Vector3, type Matrix4, type WebGLRenderer } from 'three';
 import { guideOf, type Guide } from '../fold/guide.ts';
 import { follow, type Motion } from '../fold/motion.ts';
 import type { Line, Model, Point } from '../fold/types.ts';
-import { fly, FLIGHT } from './flight.ts';
-import { Guides } from './guides.ts';
+import { LIVES } from './life.ts';
+import { Guides, hooks } from './guides.ts';
 import { Paper } from './paper.ts';
 import { Stage, type Frame } from './stage.ts';
+import { Water } from './water.ts';
 
 /** What to show. Everything on screen follows from this. */
 export interface Moment {
@@ -42,6 +43,11 @@ export class View {
   /** Which scene each step belongs to. Steps on the open sheet share one, so the camera holds still. */
   private readonly scene: number[];
   private readonly square: (0 | 1)[];
+  /** Scenes where the model stands up, seen from lower down. */
+  private readonly low: (0 | 1)[];
+  private readonly life: (typeof LIVES)[Model['ending']];
+  private readonly water?: Water;
+  private readonly span: number;
   private readonly home: Vector3;
   private frames = new Map<number, Frame>();
   private framed = -1;
@@ -49,15 +55,16 @@ export class View {
   constructor(renderer: WebGLRenderer, model: Model) {
     this.renderer = renderer;
     this.stage = new Stage(renderer);
-    this.paper = new Paper(model.paper);
+    this.paper = new Paper(model.paper, model.width);
     this.motions = follow(model);
+    this.life = LIVES[model.ending];
     this.guides = this.motions.map((m, i) => guideOf(model.steps[i], m));
     this.creases = [[]];
     for (const { creases } of this.motions) this.creases.push([...this.creases.at(-1)!, ...creases]);
 
     const corners = (m: Motion, times: number[]) => times.flatMap((t) => everywhere(m, m.pose(t)));
     const all = [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1];
-    this.reach = this.motions.map((m) => corners(m, all));
+    this.reach = this.motions.map((m, i) => [...corners(m, all), ...hooks(this.guides[i]).flat()]);
     this.scene = this.motions.map((_, i) => i);
     this.motions.forEach((m, i) => {
       if (i === 0 || m.end.length > 1 || this.motions[i - 1].end.length > 1) return;
@@ -67,12 +74,19 @@ export class View {
     const done = corners(this.motions.at(-1)!, [1]);
     const mean = (k: 'x' | 'y') => (Math.min(...done.map((p) => p[k])) + Math.max(...done.map((p) => p[k]))) / 2;
     this.home = new Vector3(mean('x'), mean('y'), 0);
+    this.span = (Math.max(...done.map((p) => p.x)) - Math.min(...done.map((p) => p.x)));
     // Leave room for the whole flight.
     const last = this.motions.length - 1;
     this.reach.push(Array.from({ length: 60 }, (_, i) =>
-      everywhere(this.motions[last], this.places(last, 1, (i / 60) * FLIGHT))).flat());
-    this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0) as 0 | 1), 1];
+      everywhere(this.motions[last], this.places(last, 1, (i / 60) * this.life.long))).flat());
+    this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0) as 0 | 1), model.ending === 'fly' ? 1 : 0];
+    this.low = [...model.steps.map(() => 0 as const), model.steps.at(-1)!.type === 'form' ? 1 : 0];
+    this.low[last] = this.low[last + 1];
     this.stage.scene.add(this.paper.group, this.drawing.group);
+    if (model.ending === 'float') {
+      this.water = new Water();
+      this.stage.scene.add(this.water.group);
+    }
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
@@ -90,6 +104,7 @@ export class View {
     const arrived = this.stage.look(goal, jump ? undefined : passed);
     const places = this.places(step, t, alive);
     this.paper.draw(motion.outlines, places, this.creases[t >= motion.closedAt ? step + 1 : step], motion.curled);
+    this.water?.draw(this.home, this.span, alive);
     const grips = guide > 0 ? this.guides[step].grips.map((g) => place(places[g.piece], g.at)) : [];
     this.drawing.draw(this.guides[step], grips, this.stage.camera.position, this.stage.pixel, guide);
     this.renderer.render(this.stage.scene, this.stage.camera);
@@ -148,16 +163,21 @@ export class View {
     return this.motions[step].outlines.some((o, i) => this.covers(o, places[i], x, y));
   }
 
-  /** How hard the wings are beating, for sound, and which way they swing. */
+  /** How long the finished model stays lively, in seconds. */
+  get lively(): number {
+    return this.life.long;
+  }
+
+  /** How hard the model is moving, for sound, and which way it swings. */
   wings(alive: number): { swing: number; effort: number } {
-    return fly(alive, this.home);
+    return this.life.at(alive, this.home);
   }
 
   private places(step: number, t: number, alive?: number): Matrix4[] {
     const motion = this.motions[step];
-    if (alive === undefined || !motion.flap) return motion.pose(t);
-    const { swing, place: at } = fly(alive, this.home);
-    return motion.flap(swing).map((m) => m.premultiply(at));
+    if (alive === undefined) return motion.pose(t);
+    const { swing, place: at } = this.life.at(alive, this.home);
+    return (motion.flap?.(swing) ?? motion.pose(1)).map((m) => m.premultiply(at));
   }
 
   private covers(outline: Point[], at: Matrix4, x: number, y: number): boolean {
@@ -175,7 +195,7 @@ export class View {
       this.frames.clear();
     }
     let frame = this.frames.get(scene);
-    if (!frame) this.frames.set(scene, (frame = this.stage.frame(this.reach[scene], this.square[scene])));
+    if (!frame) this.frames.set(scene, (frame = this.stage.frame(this.reach[scene], this.square[scene], this.low[scene])));
     return frame;
   }
 }

@@ -1,6 +1,6 @@
 import { Matrix4, Vector3 } from 'three';
-import { SHEET, overlap, side, split } from './geometry.ts';
-import type { CollapseStep, Direction, Fold, Line, Model, Point, PoseStep, Step, TurnStep, Turning } from './types.ts';
+import { overlap, seams, sheet, side, split } from './geometry.ts';
+import type { Body, CollapseStep, Direction, Fold, FormStep, Line, Model, Point, PoseStep, Step, TurnStep, Turning } from './types.ts';
 
 /** Gap between stacked layers, as a share of the sheet's width. Enough to stop flicker. */
 export const LAYER_GAP = 0.0004;
@@ -47,7 +47,7 @@ const open = (outline: Point[]): Piece => ({ outline, place: new Matrix4(), laye
 
 /** Follow a whole model from the blank sheet. Each step starts from the paper the last one left. */
 export function follow(model: Model): Motion[] {
-  let now: Piece[] = [open(SHEET)];
+  let now: Piece[] = [open(sheet(model.width))];
   return model.steps.map((step) => {
     try {
       const motion = motionOf(step, now);
@@ -64,6 +64,7 @@ function motionOf(step: Step, from: Piece[]): Motion {
     case 'crease': return foldAndOpen(step.folds, from);
     case 'fold': return foldFlat(step.folds, from);
     case 'collapse': return collapse(step, from);
+    case 'form': return form(step, from);
     case 'turn': return turnOver(step, from);
     case 'pose': return shape(step, from);
   }
@@ -299,6 +300,137 @@ function collapse({ parts }: CollapseStep, from: Piece[]): Motion {
   };
 }
 
+/** Several folds at once, on a model that is already folded. */
+function form({ cuts = [], bodies, lines = [], level = [0, 0] }: FormStep, from: Piece[]): Motion {
+  let pieces = from;
+  const creases: Line[] = [];
+  for (const cut of cuts) {
+    pieces = pieces.flatMap((piece) => {
+      if (!canMove(piece, cut)) return [piece];
+      const { above, below, cut: line } = split(piece.outline, (p) => side(cut.line, onTable(piece.place, p)));
+      if (!line || !above.length || !below.length) return [piece];
+      creases.push(line);
+      return [{ ...piece, outline: above }, { ...piece, outline: below }];
+    });
+  }
+  const at = new Map(bodies.map((b, i) => [b.id, i]));
+  bodies.forEach(({ id, on }, i) => {
+    if (on && !(at.get(on)! < i)) throw new Error(`"${id}" must come after "${on}", the body it hangs from.`);
+  });
+  const others = bodies.findLastIndex((b) => !b.takes);
+  const taken = new Set<string>();
+  const body = pieces.map((piece) => {
+    const mine = bodies.findIndex((b) => b.takes?.some((p, i) => {
+      const inside = piece.outline.every((a, k) => side([a, piece.outline[(k + 1) % piece.outline.length]], p) > 0);
+      if (inside) taken.add(`${b.id} ${i}`);
+      return inside;
+    }));
+    return mine < 0 ? others : mine;
+  });
+  for (const b of bodies) b.takes?.forEach((p, i) => {
+    if (!taken.has(`${b.id} ${i}`)) throw new Error(`"${b.id}" takes a point that lies on a fold: ${p}`);
+  });
+
+  const turned = (p: number) => {
+    const done: Matrix4[] = [];
+    for (const b of bodies) {
+      const hung = b.on ? done[at.get(b.on)!].clone() : new Matrix4();
+      if (b.line) hung.multiply(around(b.line, Math.sign(side(b.line, b.rises!)) * turnAt(b, p)));
+      done.push(hung);
+    }
+    return done;
+  };
+  const closed = turned(1);
+  // Which way each body faces at the end: 1 as it was, -1 turned over, 0 standing.
+  const facing = closed.map((m) => (Math.abs(Math.abs(m.elements[10]) - 1) < 1e-6 ? Math.sign(m.elements[10]) : 0));
+  const flat = pieces.every((_, i) => facing[body[i]] !== 0);
+  const layers = flat ? piled(pieces, body, bodies, facing) : pieces.map((p) => p.layer);
+  const end = pieces.map((piece, i) => ({
+    ...piece,
+    place: closed[body[i]].clone().multiply(piece.place),
+    layer: layers[i],
+    names: [...piece.names, bodies[body[i]].id],
+  }));
+  const still = body.map((b) => {
+    for (let i: number | undefined = b; i !== undefined; i = bodies[i].on ? at.get(bodies[i].on!) : undefined) if (bodies[i].line) return false;
+    return true;
+  });
+  return {
+    outlines: pieces.map((p) => p.outline),
+    creases,
+    lines,
+    closedAt: 1,
+    start: from,
+    moves: still.map((s) => !s),
+    end,
+    pose(t) {
+      const p = smooth(clamp(t));
+      const places = turned(p);
+      return rest(pieces, pieces.map((piece, i) => {
+        const first = piece.layer - level[0];
+        const last = flat ? (layers[i] - level[1]) * facing[body[i]] : first;
+        return up(mix(...level, p) * LAYER_GAP)
+          .multiply(places[body[i]])
+          .multiply(up(mix(first, last, p) * LAYER_GAP))
+          .multiply(piece.place);
+      }));
+    },
+  };
+}
+
+/**
+ * The pile after a form. Bodies on the same level lie side by side, so they are lined up to keep each sheet of paper
+ * level where it runs from one to the next.
+ */
+function piled(pieces: Piece[], body: number[], bodies: Body[], facing: number[]): number[] {
+  const inner = pieces.map((p, i) => (facing[body[i]] > 0 ? p.layer : -p.layer));
+  const level = (b: number) => bodies[b].stack ?? 0;
+  const joins = seams(pieces.map((p) => p.outline)).filter(({ a, b }) => body[a] !== body[b] && level(body[a]) === level(body[b]));
+  const shift = new Map<number, number>();
+  for (const first of new Set(body)) {
+    if (shift.has(first)) continue;
+    shift.set(first, 0);
+    const reached = [first];
+    for (const from of reached) {
+      const steps = new Map<number, number[]>();
+      for (const { a, b } of joins) {
+        const [near, far] = body[a] === from ? [a, b] : [b, a];
+        if (body[near] !== from || shift.has(body[far])) continue;
+        steps.set(body[far], [...(steps.get(body[far]) ?? []), inner[near] + shift.get(from)! - inner[far]]);
+      }
+      for (const [to, by] of steps) {
+        shift.set(to, Math.round(by.reduce((x, y) => x + y) / by.length));
+        reached.push(to);
+      }
+    }
+  }
+  const height = inner.map((v, i) => v + shift.get(body[i])!);
+  const result: number[] = [];
+  let under = 0;
+  for (const l of [...new Set(body.map(level))].sort((x, y) => x - y)) {
+    const here = pieces.flatMap((_, i) => (level(body[i]) === l ? [i] : []));
+    const low = Math.min(...here.map((i) => height[i]));
+    for (const i of here) result[i] = under + height[i] - low;
+    under = Math.max(...here.map((i) => result[i])) + 1;
+  }
+  return result;
+}
+
+function turnAt({ turn = 0, lead }: Body, p: number): number {
+  if (typeof turn !== 'number') return (between(turn, p) * Math.PI) / 180;
+  return lead === undefined ? (p * turn * Math.PI) / 180 : (leadAngle(p * Math.PI, lead) * turn) / 180;
+}
+
+/** Read a list at a share of the way through, along a smooth curve. */
+function between(list: number[], p: number): number {
+  const x = p * (list.length - 1);
+  const i = Math.min(list.length - 2, Math.floor(x));
+  const t = x - i;
+  const v = (k: number) => list[k] ?? (k < 0 ? 3 * list[0] - 3 * list[1] + list[2] : 3 * list.at(-1)! - 3 * list.at(-2)! + list.at(-3)!);
+  const [a, b, c, d] = [v(i - 1), v(i), v(i + 1), v(i + 2)];
+  return b + (t / 2) * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
 /** The angle of a hinge that runs ahead of the driving angle. Safe all the way to 180 degrees. */
 export function leadAngle(angle: number, lead: number): number {
   return 2 * Math.atan2(lead * Math.sin(angle / 2), Math.cos(angle / 2));
@@ -325,7 +457,7 @@ function ends([a, b]: Line, points: Point[]): Line {
   return [sorted[0], sorted.at(-1)!];
 }
 
-function canMove(piece: Piece, { only, not }: Turning): boolean {
+function canMove(piece: Piece, { only, not }: Pick<Turning, 'only' | 'not'>): boolean {
   const named = (names: string[]) => names.some((n) => piece.names.includes(n));
   return (!only || named(only)) && !(not && named(not));
 }

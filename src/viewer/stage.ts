@@ -4,6 +4,8 @@ import {
 } from 'three';
 
 const START = { turn: -0.28, tilt: 0.92 };
+/** How much lower it looks at a model that stands. */
+const LOWER = 0.4;
 /** How quickly the camera follows, in milliseconds. */
 const GLIDE = 170;
 /** How much of the canvas the paper may fill, across and down. */
@@ -13,6 +15,8 @@ const FILL = { x: 0.86, y: 0.88 };
 export interface Frame {
   /** 1 is seen squarely from the front, 0 slightly from the side. */
   square: number;
+  /** 1 is seen from lower down, for a model that stands. */
+  low: number;
   target: Vector3;
   distance: number;
 }
@@ -26,6 +30,7 @@ export class Stage {
   private turn = START.turn;
   private tilt = START.tilt;
   private now?: Frame;
+  private readonly sun: DirectionalLight;
   private width = 1;
   private height = 1;
 
@@ -35,6 +40,7 @@ export class Stage {
     renderer.shadowMap.type = PCFShadowMap;
 
     const sun = new DirectionalLight('#fff8ef', 1.75);
+    this.sun = sun;
     sun.position.set(-0.5, 1.5, 2.6);
     sun.target.position.set(0.5, 0.5, 0);
     sun.castShadow = true;
@@ -75,8 +81,8 @@ export class Stage {
   }
 
   /** The closest view that keeps every point on screen, with equal room on opposite sides. */
-  frame(points: Vector3[], square: 0 | 1): Frame {
-    const { from, across, upward } = this.axes(square);
+  frame(points: Vector3[], square: 0 | 1, low: 0 | 1 = 0): Frame {
+    const { from, across, upward } = this.axes({ square, low });
     const y = Math.tan((this.camera.fov * Math.PI) / 360);
     const reach = (axis: Vector3, room: number) => {
       let ahead = -Infinity, behind = -Infinity;
@@ -92,6 +98,7 @@ export class Stage {
     // Distances are measured from the origin along the view, so the target is where the view meets that plane.
     return {
       square,
+      low,
       target: new Vector3().addScaledVector(across, h.centre).addScaledVector(upward, v.centre),
       distance: Math.max(h.distance, v.distance),
     };
@@ -106,12 +113,15 @@ export class Stage {
           target: now.target.clone().lerp(goal.target, mix),
           distance: now.distance + (goal.distance - now.distance) * mix,
           square: now.square + (goal.square - now.square) * mix,
+          low: now.low + (goal.low - now.low) * mix,
         }
       : { ...goal, target: goal.target.clone() };
-    const close = next.target.distanceTo(goal.target) + Math.abs(next.distance - goal.distance) + Math.abs(next.square - goal.square);
+    const close = next.target.distanceTo(goal.target) + Math.abs(next.distance - goal.distance) + Math.abs(next.square - goal.square) + Math.abs(next.low - goal.low);
     this.now = close < 0.0015 ? goal : next;
-    const { target, distance, square } = this.now;
-    this.camera.position.copy(target).addScaledVector(this.axes(square).from, distance);
+    const { target, distance, low } = this.now;
+    // Light the side that a standing model shows us.
+    this.sun.position.y = 1.5 - 1.9 * low;
+    this.camera.position.copy(target).addScaledVector(this.axes(this.now).from, distance);
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
     return this.now === goal;
@@ -128,12 +138,13 @@ export class Stage {
     return { x: ((q.x + 1) / 2) * this.width, y: ((1 - q.y) / 2) * this.height };
   }
 
-  private axes(square: number): { from: Vector3; across: Vector3; upward: Vector3 } {
+  private axes({ square, low }: Pick<Frame, 'square' | 'low'>): { from: Vector3; across: Vector3; upward: Vector3 } {
     const turn = this.turn - START.turn * square;
+    const tilt = Math.max(0.1, this.tilt - LOWER * low);
     const from = new Vector3(
-      Math.sin(turn) * Math.cos(this.tilt),
-      -Math.cos(turn) * Math.cos(this.tilt),
-      Math.sin(this.tilt),
+      Math.sin(turn) * Math.cos(tilt),
+      -Math.cos(turn) * Math.cos(tilt),
+      Math.sin(tilt),
     );
     const across = new Vector3(Math.cos(turn), Math.sin(turn), 0);
     return { from, across, upward: from.clone().cross(across) };

@@ -6,7 +6,6 @@ import butterfly from './models/butterfly.json' with { type: 'json' };
 import { tap } from './phone.ts';
 import { Player } from './player.ts';
 import { Sound } from './sound/sound.ts';
-import { FLIGHT } from './viewer/flight.ts';
 import { View, type Hold } from './viewer/view.ts';
 
 const model = butterfly as unknown as Model;
@@ -71,7 +70,7 @@ function start(view: View): void {
 
     sound.move(player.screen === on ? (Math.abs(player.t - before) / Math.max(1, passed)) * 1700 : 0);
     if (life !== undefined) beat(life);
-    if (player.moving || camera || shown !== wanted || peeking() || (life !== undefined && life > 0 && life < FLIGHT)) request();
+    if (player.moving || camera || shown !== wanted || peeking() || (life !== undefined && life > 0 && life < view.lively)) request();
   }
 
   function request(): void {
@@ -100,7 +99,7 @@ function start(view: View): void {
     const step = player.finished ? undefined : model.steps[screen - 1];
     caption.textContent = player.finished ? model.finish : (step?.caption ?? model.intro);
     hint.textContent = screen === 1 ? 'Drag the glowing edge, or press Next.'
-      : player.finished && !still.matches ? 'Tap it to make it fly.' : '';
+      : player.finished && !still.matches ? model.tap : '';
     // Kept focusable, so that keyboard users aren't thrown to the top of the page.
     back.ariaDisabled = String(screen === 0);
     replay.ariaDisabled = String(!player.canReplay);

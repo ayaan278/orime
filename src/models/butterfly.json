@@ -7,6 +7,8 @@
   },
   "intro": "Lay a square in front of you, pale side up.",
   "finish": "It's awake. You made a butterfly.",
+  "tap": "Tap it to make it fly.",
+  "ending": "fly",
   "steps": [
     {
       "id": "half-up",

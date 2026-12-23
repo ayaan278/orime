@@ -45,6 +45,7 @@ export function guideOf(step: Step, motion: Motion): Guide {
 function arrowOf(step: Step): Guide['arrow'] {
   switch (step.type) {
     case 'crease': return 'open-again';
+    case 'form': return step.arrow ?? 'over';
     case 'turn': return 'turn';
     case 'pose': return 'open';
     case 'collapse': return 'over';
@@ -55,7 +56,7 @@ function arrowOf(step: Step): Guide['arrow'] {
 function gripsOf(step: Step, motion: Motion, end?: Piece[]): Grip[] {
   const onTop = (i: number) => motion.pose(0)[i].elements[14] + (end?.[i]?.layer ?? 0) * 1e-6;
   /** The corner of the moving paper that is furthest from a line, or the middle of an edge that is equally far. */
-  const furthest = (line: Line, takes: (i: number, centre: Point) => boolean): Grip => {
+  const furthest = (line: Line, takes: (i: number, centre: Point) => boolean, facing?: number): Grip => {
     const place = motion.pose(0);
     let best: { d: number; points: { i: number; p: Point; q: Point }[] } = { d: 1e-6, points: [] };
     motion.outlines.forEach((outline, i) => {
@@ -63,7 +64,7 @@ function gripsOf(step: Step, motion: Motion, end?: Piece[]): Grip[] {
       const centre: Point = [avg(onIt.map((q) => q[0])), avg(onIt.map((q) => q[1]))];
       if (!motion.moves[i] || !takes(i, centre)) return;
       onIt.forEach((q, k) => {
-        const d = Math.abs(side(line, q));
+        const d = facing ? facing * side(line, q) : Math.abs(side(line, q));
         if (d > best.d + 1e-6) best = { d, points: [] };
         if (Math.abs(d - best.d) <= 1e-6) best.points.push({ i, p: outline[k], q });
       });
@@ -81,10 +82,16 @@ function gripsOf(step: Step, motion: Motion, end?: Piece[]): Grip[] {
         return furthest(line, (_, centre) => Math.sign(side(line, centre)) === facing);
       });
     case 'turn':
-      return [furthest(step.axis, (_, centre) => side(step.axis, centre) > 0)];
+      return [furthest(step.axis, (_, centre) => side(step.axis, centre) > -1e-9, 1)];
     case 'collapse':
       return step.parts.flatMap(({ hinge }, i) =>
         hinge && !step.parts.find((p) => p.id === hinge.on)!.hinge ? [furthest(hinge.line, (k) => k === i)] : []);
+    case 'form':
+      return step.grips.map((at) => {
+        const piece = motion.outlines.findIndex((o) => o.every((a, k) => side([a, o[(k + 1) % o.length]], at) >= -1e-9) && motion.moves[motion.outlines.indexOf(o)]);
+        if (piece < 0) throw new Error(`Step "${step.id}": nothing that moves is at ${at}.`);
+        return follow(motion, piece, at);
+      });
     case 'pose':
       return step.turnings.filter((t) => t.flap).map((t) =>
         furthest(t.line, (i) => t.only!.some((name) => motion.start[i].names.includes(name))));
@@ -103,9 +110,13 @@ function hold(motion: Motion, spot: Point, among: number[], height: (i: number) 
     const o = motion.outlines[i];
     return o.every((a, k) => side([a, o[(k + 1) % o.length]], at) >= -1e-6);
   }) ?? candidates[0];
+  return follow(motion, inside.i, inside.at);
+}
+
+function follow(motion: Motion, piece: number, at: Point): Grip {
   const path = Array.from({ length: SAMPLES + 1 }, (_, k) =>
-    new Vector3(...inside.at, 0).applyMatrix4(motion.pose((k / SAMPLES) * motion.closedAt)[inside.i]));
-  return { piece: inside.i, at: inside.at, path, share: shareOf(path) };
+    new Vector3(...at, 0).applyMatrix4(motion.pose((k / SAMPLES) * motion.closedAt)[piece]));
+  return { piece, at, path, share: shareOf(path) };
 }
 
 /** The straight way is where a finger goes. The paper rises above it on its own. */

@@ -1,6 +1,7 @@
 import type { Line, Point } from './types.ts';
 
-export const SHEET: Point[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+/** The open sheet, `width` across and 1 from bottom to top. */
+export const sheet = (width = 1): Point[] => [[0, 0], [width, 0], [width, 1], [0, 1]];
 const TINY = 1e-9;
 
 /** Above zero when p is to the left of the line, below when it is to the right. */

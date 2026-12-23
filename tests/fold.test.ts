@@ -2,92 +2,95 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Matrix4, Vector3 } from 'three';
 import { area, overlap, seams, side } from '../src/fold/geometry.ts';
-import { LAYER_GAP, follow, onTable } from '../src/fold/motion.ts';
+import { LAYER_GAP, follow, onTable, type Motion } from '../src/fold/motion.ts';
 import type { Model, Point } from '../src/fold/types.ts';
-import butterfly from '../src/models/butterfly.json' with { type: 'json' };
+import { models } from '../src/models/index.ts';
 
-const model = butterfly as unknown as Model;
-const motions = follow(model);
+const motions = follow(models.butterfly);
 const times = Array.from({ length: 101 }, (_, i) => i / 100);
 const at = (m: Matrix4, p: Point) => new Vector3(p[0], p[1], 0).applyMatrix4(m);
 
-model.steps.forEach((step, n) => {
-  const { outlines, pose, end } = motions[n];
-  const name = `${n + 1} ${step.id}`;
-  const deepest = 1 + Math.max(...end.map((p) => p.layer), ...(n ? motions[n - 1].end.map((p) => p.layer) : [0]));
-  const slack = 2 * deepest * LAYER_GAP;
+for (const [id, model] of Object.entries(models)) check(id, model, follow(model));
 
-  test(`${name}: the pieces make exactly one sheet`, () => {
-    for (const o of outlines) assert.ok(area(o) > 1e-6, 'every piece is a real shape and runs anticlockwise');
-    assert.ok(Math.abs(outlines.reduce((s, o) => s + area(o), 0) - 1) < 1e-9);
-    outlines.forEach((a, i) => outlines.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b))));
-  });
-
-  test(`${name}: no piece stretches or flips inside out`, () => {
-    for (const t of times) {
-      for (const m of pose(t)) {
-        const e = new Matrix4().extractRotation(m).elements;
-        m.elements.forEach((v, i) => {
-          if (i < 12) assert.ok(Math.abs(v - e[i]) < 1e-9);
-        });
-        assert.ok(Math.abs(m.determinant() - 1) < 1e-9);
-      }
-    }
-  });
-
-  test(`${name}: the paper never tears at a crease`, () => {
-    const joins = seams(outlines);
-    for (const t of times) {
-      const ms = pose(t);
-      for (const { a, b, edge } of joins) {
-        for (const p of edge) {
-          const gap = at(ms[a], p).distanceTo(at(ms[b], p));
-          assert.ok(gap <= slack, `${a} and ${b} are ${gap} apart at t=${t}, more than ${slack}`);
+function check(id: string, model: Model, motions: Motion[]): void {
+  model.steps.forEach((step, n) => {
+    const { outlines, pose, end } = motions[n];
+    const name = `${id} ${n + 1} ${step.id}`;
+    const deepest = 1 + Math.max(...end.map((p) => p.layer), ...(n ? motions[n - 1].end.map((p) => p.layer) : [0]));
+    const slack = 2 * deepest * LAYER_GAP;
+  
+    test(`${name}: the pieces make exactly one sheet`, () => {
+      for (const o of outlines) assert.ok(area(o) > 1e-6, 'every piece is a real shape and runs anticlockwise');
+      assert.ok(Math.abs(outlines.reduce((s, o) => s + area(o), 0) - (model.width ?? 1)) < 1e-9);
+      outlines.forEach((a, i) => outlines.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b))));
+    });
+  
+    test(`${name}: no piece stretches or flips inside out`, () => {
+      for (const t of times) {
+        for (const m of pose(t)) {
+          const e = new Matrix4().extractRotation(m).elements;
+          m.elements.forEach((v, i) => {
+            if (i < 12) assert.ok(Math.abs(v - e[i]) < 1e-9);
+          });
+          assert.ok(Math.abs(m.determinant() - 1) < 1e-9);
         }
       }
-    }
-  });
-
-  test(`${name}: no piece passes through another`, () => {
-    for (const t of times) {
-      const ms = pose(t);
-      const back = ms.map((m) => m.clone().invert());
-      outlines.forEach((a, i) => outlines.forEach((b, j) => {
-        if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j]), `${i} cuts ${j} at t=${t}`);
-      }));
-    }
-  });
-
-  test(`${name}: nothing goes through the table`, () => {
-    for (const t of times) {
-      pose(t).forEach((m, i) => outlines[i].forEach((p) => assert.ok(at(m, p).z > -1e-9)));
-    }
-  });
-
-  test(`${name}: it starts exactly where the last step ended`, () => {
-    if (n === 0) return;
-    const before = motions[n - 1];
-    const a = before.pose(1), b = pose(0);
-    for (const p of samples()) {
-      const from = at(a[before.outlines.findIndex((o) => contains(o, p))], p);
-      const to = at(b[outlines.findIndex((o) => contains(o, p))], p);
-      assert.ok(from.distanceTo(to) < 1e-9, `the paper jumps by ${from.distanceTo(to)} at ${p}`);
-    }
-  });
-
-  if (step.type !== 'pose') {
-    test(`${name}: it ends flat, with overlapping pieces in separate layers`, () => {
-      const shapes = end.map((p) => p.outline.map((q) => onTable(p.place, q)));
-      end.forEach((a, i) => end.forEach((b, j) => {
-        if (i < j && overlap(shapes[i], shapes[j])) assert.notEqual(a.layer, b.layer);
-      }));
-      for (const [i, m] of pose(1).entries()) {
-        const heights = outlines[i].map((p) => at(m, p).z);
-        assert.ok(Math.max(...heights) - Math.min(...heights) < 1e-9);
+    });
+  
+    test(`${name}: the paper never tears at a crease`, () => {
+      const joins = seams(outlines);
+      for (const t of times) {
+        const ms = pose(t);
+        for (const { a, b, edge } of joins) {
+          for (const p of edge) {
+            const gap = at(ms[a], p).distanceTo(at(ms[b], p));
+            assert.ok(gap <= slack, `${a} and ${b} are ${gap} apart at t=${t}, more than ${slack}`);
+          }
+        }
       }
     });
-  }
-});
+  
+    test(`${name}: no piece passes through another`, () => {
+      for (const t of times) {
+        const ms = pose(t);
+        const back = ms.map((m) => m.clone().invert());
+        outlines.forEach((a, i) => outlines.forEach((b, j) => {
+          if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j]), `${i} cuts ${j} at t=${t}`);
+        }));
+      }
+    });
+  
+    test(`${name}: nothing goes through the table`, () => {
+      for (const t of times) {
+        pose(t).forEach((m, i) => outlines[i].forEach((p) => assert.ok(at(m, p).z > -1e-9)));
+      }
+    });
+  
+    test(`${name}: it starts exactly where the last step ended`, () => {
+      if (n === 0) return;
+      const before = motions[n - 1];
+      const a = before.pose(1), b = pose(0);
+      for (const p of samples(model.width)) {
+        const from = at(a[before.outlines.findIndex((o) => contains(o, p))], p);
+        const to = at(b[outlines.findIndex((o) => contains(o, p))], p);
+        assert.ok(from.distanceTo(to) < 1e-9, `the paper jumps by ${from.distanceTo(to)} at ${p}`);
+      }
+    });
+  
+    if (n < model.steps.length - 1) {
+      test(`${name}: it ends flat, with overlapping pieces in separate layers`, () => {
+        const shapes = end.map((p) => p.outline.map((q) => onTable(p.place, q)));
+        end.forEach((a, i) => end.forEach((b, j) => {
+          if (i < j && overlap(shapes[i], shapes[j])) assert.notEqual(a.layer, b.layer);
+        }));
+        for (const [i, m] of pose(1).entries()) {
+          const heights = outlines[i].map((p) => at(m, p).z);
+          assert.ok(Math.max(...heights) - Math.min(...heights) < 1e-9);
+        }
+      });
+    }
+  });
+}
 
 test('the wings can beat all the way up and down without tearing, touching or leaving the table', () => {
   const { outlines, flap, end } = motions.at(-1)!;
@@ -149,8 +152,8 @@ test('seen from above, the finished wings show the coloured side', () => {
 });
 
 /** Points scattered over the open sheet, off the creases. */
-function samples(): Point[] {
-  return Array.from({ length: 300 }, (_, i) => [(i * 0.754877666 + 0.013) % 1, (i * 0.569840291 + 0.017) % 1]);
+function samples(width = 1): Point[] {
+  return Array.from({ length: 300 }, (_, i) => [((i * 0.754877666 + 0.013) % 1) * width, (i * 0.569840291 + 0.017) % 1]);
 }
 
 /** The outline pulled slightly inwards, so that pieces which only touch don't count. */
