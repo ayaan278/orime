@@ -58,6 +58,10 @@ export interface Body {
    */
   turn?: number | number[];
   lead?: number;
+  /** The height in the pile that it turns around, if that isn't the step's own `level`. */
+  at?: number;
+  /** How far it swings when the finished model comes alive, in degrees. */
+  flap?: number;
   /** One point of the open sheet in each piece it takes. The last body without any takes the rest. */
   takes?: Point[];
   /** Its place in the pile once the step is done, if the model is flat again. 0 is the bottom. */

@@ -342,11 +342,15 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: For
     if (!taken.has(`${b.id} ${i}`)) throw new Error(`"${b.id}" takes a point that lies on a fold: ${p}`);
   });
 
-  const turned = (p: number) => {
+  const turned = (p: number, swing = 0) => {
     const done: Matrix4[] = [];
     for (const b of bodies) {
       const hung = b.on ? done[at.get(b.on)!].clone() : new Matrix4();
-      if (b.line) hung.multiply(around(b.line, Math.sign(side(b.line, b.rises!)) * turnAt(b, p)));
+      if (b.line) {
+        const high = ((b.at ?? level[0]) - level[0]) * LAYER_GAP;
+        const turn = around(b.line, Math.sign(side(b.line, b.rises!)) * (turnAt(b, p) + (swing * (b.flap ?? 0) * Math.PI) / 180));
+        hung.multiply(up(high)).multiply(turn).multiply(up(-high));
+      }
       done.push(hung);
     }
     return done;
@@ -366,6 +370,19 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: For
     for (let i: number | undefined = b; i !== undefined; i = bodies[i].on ? at.get(bodies[i].on!) : undefined) if (bodies[i].line) return false;
     return true;
   });
+  const place = (p: number, swing = 0) => {
+    const places = turned(p, swing);
+    // Layers change sides while their body stands on edge, not before.
+    const over = bodies.map((b) => (Math.abs(Math.abs(turnAt(b, 1)) - Math.PI) < 1e-6 ? Math.abs(turnAt(b, p)) / Math.PI : p));
+    return rest(pieces, pieces.map((piece, i) => {
+      const first = piece.layer - level[0];
+      const last = flat ? (layers[i] - level[1]) * facing[body[i]] : first;
+      return up(mix(...level, p) * LAYER_GAP)
+        .multiply(places[body[i]])
+        .multiply(up(mix(first, last, over[body[i]]) * LAYER_GAP))
+        .multiply(piece.place);
+    }));
+  };
   return {
     outlines: pieces.map((p) => p.outline),
     creases,
@@ -374,18 +391,8 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0] }: For
     start: from,
     moves: still.map((s) => !s),
     end,
-    pose(t) {
-      const p = smooth(clamp(t));
-      const places = turned(p);
-      return rest(pieces, pieces.map((piece, i) => {
-        const first = piece.layer - level[0];
-        const last = flat ? (layers[i] - level[1]) * facing[body[i]] : first;
-        return up(mix(...level, p) * LAYER_GAP)
-          .multiply(places[body[i]])
-          .multiply(up(mix(first, last, p) * LAYER_GAP))
-          .multiply(piece.place);
-      }));
-    },
+    pose: (t) => place(smooth(clamp(t))),
+    ...(bodies.some((b) => b.flap) ? { flap: (swing: number) => place(1, swing) } : {}),
   };
 }
 

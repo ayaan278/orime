@@ -92,21 +92,25 @@ function check(id: string, model: Model, motions: Motion[]): void {
   });
 }
 
-test('the wings can beat all the way up and down without tearing, touching or leaving the table', () => {
-  const { outlines, flap, end } = motions.at(-1)!;
-  const slack = 2 * (1 + Math.max(...end.map((p) => p.layer))) * LAYER_GAP;
-  const joins = seams(outlines);
-  for (let swing = -1; swing <= 1.001; swing += 0.05) {
-    const ms = flap!(swing);
-    const back = ms.map((m) => m.clone().invert());
-    for (const { a, b, edge } of joins) for (const p of edge) assert.ok(at(ms[a], p).distanceTo(at(ms[b], p)) <= slack);
-    outlines.forEach((a, i) => outlines.forEach((b, j) => {
-      if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j]), `${i} cuts ${j} at ${swing.toFixed(2)}`);
-      if (j === 0) for (const p of a) assert.ok(at(ms[i], p).z > -1e-9);
-    }));
-  }
-  flap!(0).forEach((m, i) => m.elements.forEach((v, k) => assert.ok(Math.abs(v - motions.at(-1)!.pose(1)[i].elements[k]) < 1e-9)));
-});
+for (const [id, model] of Object.entries(models)) {
+  if (model.ending !== 'fly' && model.ending !== 'flap') continue;
+  test(`${id}: its wings can beat all the way up and down without tearing, touching or leaving the table`, () => {
+    const last = follow(model).at(-1)!;
+    const { outlines, flap, end } = last;
+    const slack = 2 * (1 + Math.max(...end.map((p) => p.layer))) * LAYER_GAP;
+    const joins = seams(outlines);
+    for (let swing = -1; swing <= 1.001; swing += 0.05) {
+      const ms = flap!(swing);
+      const back = ms.map((m) => m.clone().invert());
+      for (const { a, b, edge } of joins) for (const p of edge) assert.ok(at(ms[a], p).distanceTo(at(ms[b], p)) <= slack);
+      outlines.forEach((a, i) => outlines.forEach((b, j) => {
+        if (i !== j) assert.ok(!pierces(a, ms[i], b, back[j]), `${i} cuts ${j} at ${swing.toFixed(2)}`);
+        if (j === 0) for (const p of a) assert.ok(at(ms[i], p).z > -1e-9);
+      }));
+    }
+    flap!(0).forEach((m, i) => m.elements.forEach((v, k) => assert.ok(Math.abs(v - last.pose(1)[i].elements[k]) < 1e-9)));
+  });
+}
 
 test('the finished outline is the traditional butterfly: four wings, with a notch at the head, the tail and each side', () => {
   const places = motions.at(-1)!.pose(1);

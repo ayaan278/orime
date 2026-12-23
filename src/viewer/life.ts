@@ -111,6 +111,20 @@ function hop(seconds: number, home: Vector3): Living {
   return { swing: air > 0 && landed < 0 ? -1 : 1, place, effort: 0.7, shape };
 }
 
+const BEATING = 7.5;
+
+/** The crane beats its wings slowly, and rises a little with each stroke, as when someone pulls its tail. */
+function flap(seconds: number, home: Vector3): Living {
+  const s = Math.min(BEATING, Math.max(0, seconds));
+  const busy = smooth(s / 1) * smooth((BEATING - s) / 1.8);
+  const swing = Math.sin(2 * Math.PI * 1.15 * s) * busy;
+  const place = new Matrix4()
+    .makeTranslation(home.x, home.y, 0.035 * busy * (1 - Math.cos(2 * Math.PI * 1.15 * s - 0.6)))
+    .multiply(new Matrix4().makeRotationY(-0.09 * busy * Math.sin(2 * Math.PI * 1.15 * s - 0.9)))
+    .multiply(new Matrix4().makeTranslation(-home.x, -home.y, 0));
+  return { swing, place, effort: busy };
+}
+
 const WALK = 7;
 const STEPS = 14;
 const ROUND = 0.2;
@@ -139,5 +153,5 @@ export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, 
   float: { long: VOYAGE, at: float },
   waddle: { long: WALK, at: waddle },
   hop: { long: JUMP * JUMPS.length, at: hop },
-  flap: { long: FLIGHT, at: fly },
+  flap: { long: BEATING, at: flap },
 };

@@ -2,7 +2,17 @@
 
 Pick up a sheet. Make something.
 
-A calm web app that teaches origami by folding a 3D sheet of paper. This preview folds the whole traditional butterfly in 18 short steps. Drag the glowing corner or edge, or press Next. At the end, tap the butterfly to make it fly. The full plan is in [docs/plan.md](docs/plan.md).
+A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of five traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
+
+| Model | Level | Steps | When you tap it |
+|---|---|---|---|
+| [Boat](docs/pictures/boat.png) | Easy | 14 | It rocks on the water |
+| [Duck](docs/pictures/duck.png) | Medium | 12 | It waddles once around |
+| [Jumping frog](docs/pictures/frog.png) | Medium | 16 | It jumps away, and comes home |
+| [Butterfly](docs/pictures/butterfly.png) | Medium | 18 | It flies |
+| [Crane](docs/pictures/crane.png) | Hard | 21 | It beats its wings |
+
+![The five finished models](docs/pictures/models.png)
 
 ## Run it
 
@@ -18,6 +28,7 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host` and visit t
 ```bash
 npm test        # checks the paper (no stretching, tearing or passing through itself), the arrows, the drag and the sounds
 npm run build   # type-checks, then builds into dist/
+npm run models  # works out the boat, duck, frog and crane again, after a change in scripts/models/
 npm run page    # packs the build into one file, orime.html, to send or host
 ```
 
@@ -48,9 +59,11 @@ To change it:
 
 - `brand/` holds the logos, and [says which is for what](brand/README.md).
 - `src/models/` holds each model as JSON. Nothing in it knows about the screen.
+- `scripts/models/` works out the JSON for the boat, duck, frog and crane, because their angles depend on each other and can't be typed by hand.
 - `src/fold/` follows a model step by step. It works out where the paper is cut into flat pieces, how they stack, and where each one is at any moment.
   `guide.ts` works out from the fold itself what to hold and where it goes, so an arrow can't disagree with the paper.
 - `src/viewer/` draws the paper and the arrows with Three.js, and turns a drag on the screen into a point in the fold.
+- `src/picker.ts` is the screen with all the models. It draws each finished model from the same data.
 - `src/player.ts` keeps the place: next, back, replay, and a fold held in the hand.
 - `src/phone.ts` is the only code that knows about the phone. It gives a soft tap when paper meets paper.
 - `ios/` is the iPhone app: [Capacitor](https://capacitorjs.com) around the same web build.

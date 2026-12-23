@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 2, 23 December 2026. The butterfly has changed from version 1. All 18 screens are built, with arrows, drag, sound and a butterfly that flies. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 3, 23 December 2026. There are now five models and a screen to choose one. Every step has arrows, drag and sound, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -54,6 +54,36 @@ The model is the traditional butterfly. The sheet runs from (0,0) to (1,1) and s
 
 Step 15 has no exact landmark, in this version or in the published ones. The caption should say that a little more or less is fine.
 
+## Milestone 2: four more models
+
+Only models that end up in 3D. All are traditional, with no named living designer.
+
+| Model | Level | Steps | Sheet | Hardest step | Comes alive |
+|---|---|---|---|---|---|
+| Boat | Easy | 14 | A4 or Letter, coloured side up | 13, pull the two points apart | Rocks on calm water |
+| Duck | Medium | 12 | Square, corner towards you | 7, 9 and 11, push a point up inside | Waddles once around |
+| Jumping frog | Medium | 16 | Square, folded double first | 5 and 10, several creases at once | Jumps away, turns and comes home |
+| Butterfly | Medium | 18 | Square | 10, four sides at once | Flies |
+| Crane | Hard | 21 | Square, corner towards you | 8 and 11, lift a corner while the sides fold in | Beats its wings |
+
+What the levels mean:
+
+- **Easy:** each step moves one part, or opens a pocket and flattens it.
+- **Medium:** some steps move several creases at once, or push a point inside.
+- **Hard:** many of those, more than 20 steps, and thin layers to work with.
+
+The first screen shows every finished model, easiest first, with its level and number of steps in quiet words. Back from the blank sheet returns to it, and so does the button with four squares. Each model remembers the step it was left on until the app closes.
+
+Where the screen and real paper differ:
+
+- **Boat:** its hull can't open along its own folds alone. Real paper curves there. On screen each side bends along two soft lines instead.
+- **Duck and crane:** to push a neck, tail or head inside, the app opens that part all the way, like a book, and closes it again. Real paper only needs opening a little.
+- **Duck:** its wings bow along soft lines to open. It stands on the front corners of the wings and the fold under its body.
+- **Frog:** the crease that lets the two loose flaps lift in step 7 runs down their middle. Real paper can also slip the sides in under them.
+- **Crane:** the body stays flat, and the wings fold out along one straight line. In real paper, pulling the wings gently also puffs up the body.
+
+Sources: the boat from [d.origami](https://webspace.science.uu.nl/~bodla101/d.origami/traditional/boat.html) and [origami.guide](https://origami.guide/origami-vehicles/origami-boats/traditional-origami-boat/), the frog from [origami.me](https://origami.me/jumping-frog/) and [Kids Web Japan](https://web-japan.org/kidsweb/virtual/origami/exploring02i.html), the duck from [origami.me](https://origami.me/duck), and the crane from [origami.me](https://origami.me/crane/). Orime uses its own words, drawings and proportions.
+
 ## Technical rules
 
 - Store the model as JSON steps, separate from the viewer
@@ -62,6 +92,7 @@ Step 15 has no exact landmark, in this version or in the published ones. The cap
   - **fold**: the same, plus which named layers can move. It stays folded.
   - **collapse**: the parts, the crease each one hangs from, and how far it runs ahead of the others
   - **turn**: the line the model turns over. An open sheet curls over like a page, so both sides stay in view. A folded model turns in one piece.
+  - **form**: several folds at once on a model that is already folded. It splits into bodies that hang from each other, and each turns by its own list of angles. It may leave the model standing. `bends` are soft lines that leave no mark.
   - **pose**: the last shaping, where the model stops being flat, and how far each wing can beat
 - Arrows, fold lines and drag paths are worked out from the fold, never stored
 - Allow a future "photo" step type for user designs
@@ -77,7 +108,7 @@ Step 15 has no exact landmark, in this version or in the published ones. The cap
 
 ## Not yet
 
-Library, user designs, 3D editor, accounts, payments, app stores
+Search and collections, user designs, 3D editor, accounts, payments, app stores
 
 ## Work order
 
@@ -86,7 +117,8 @@ Library, user designs, 3D editor, accounts, payments, app stores
 3. ~~Add arrows, drag, sound and flutter~~ Done, ahead of the paper test.
 4. Try the 18 captions on real paper with a beginner, and fix the ones that confuse. Still open.
 5. ~~Test on a phone~~ It drags smoothly on an iPhone in the browser.
-6. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
+6. ~~Add a boat, a duck, a frog and a crane, with a screen to choose~~ Done, on screen only. None of their captions has been tried on real paper.
+7. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
 
 ## What changed from version 1
 
