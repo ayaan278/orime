@@ -1,5 +1,6 @@
 {
   "name": "Boat",
+  "level": "Easy",
   "credit": "Traditional",
   "paper": { "up": "#4f8fb5", "down": "#fbf4e9" },
   "width": 0.70710678118,

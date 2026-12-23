@@ -40,11 +40,12 @@ export class Player {
   private readonly reduced: () => boolean;
   private readonly tell: (moment: Moment, step: Step) => void;
 
-  constructor(steps: Step[], closedAt: number[], reduced: () => boolean, tell: (moment: Moment, step: Step) => void = () => {}) {
+  constructor(steps: Step[], closedAt: number[], reduced: () => boolean, tell: (moment: Moment, step: Step) => void = () => {}, screen = 0) {
     this.steps = steps;
     this.closedAt = closedAt;
     this.reduced = reduced;
     this.tell = tell;
+    this.screen = screen;
   }
 
   /** The step the paper is in. */

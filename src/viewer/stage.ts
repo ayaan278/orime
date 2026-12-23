@@ -1,5 +1,5 @@
 import {
-  DirectionalLight, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
+  DirectionalLight, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Texture,
   Vector3, type WebGLRenderer,
 } from 'three';
 
@@ -58,6 +58,18 @@ export class Stage {
     ground.receiveShadow = true;
     this.scene.add(ground);
     this.camera.up.set(0, 0, 1);
+  }
+
+  dispose(): void {
+    this.sun.dispose();
+    this.scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      o.geometry.dispose();
+      for (const m of [o.material].flat()) {
+        for (const v of Object.values(m)) if (v instanceof Texture) v.dispose();
+        m.dispose();
+      }
+    });
   }
 
   resize(width: number, height: number): void {

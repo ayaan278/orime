@@ -123,8 +123,12 @@ export interface PoseStep extends StepBase {
 
 export type Step = CreaseStep | FoldStep | CollapseStep | FormStep | TurnStep | PoseStep;
 
+/** How hard a model is to fold in real paper. docs/plan.md says what each one means. */
+export type Level = 'Easy' | 'Medium' | 'Hard';
+
 export interface Model {
   name: string;
+  level: Level;
   credit: string;
   /** Colours of the face that is up and the face that is down at the start. */
   paper: { up: string; down: string };

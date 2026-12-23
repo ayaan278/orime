@@ -92,6 +92,11 @@ export class View {
     }
   }
 
+  /** Free what the graphics chip holds for this model. */
+  dispose(): void {
+    this.stage.dispose();
+  }
+
   resize(width: number, height: number, pixelRatio: number): void {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);

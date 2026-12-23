@@ -1,5 +1,6 @@
 {
   "name": "Jumping frog",
+  "level": "Medium",
   "credit": "Traditional",
   "paper": { "up": "#fbf4e9", "down": "#6fa35b" },
   "intro": "Lay a square sheet in front of you, coloured side down.",
