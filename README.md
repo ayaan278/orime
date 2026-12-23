@@ -41,11 +41,11 @@ The app works offline. It has no accounts and sends nothing anywhere.
 To change it:
 
 - **Name or identifier:** edit `capacitor.config.json`. The web page and the iPhone app both read it.
-- **Icon:** replace `ios/App/App/Assets.xcassets/AppIcon.appiconset/icon.png`, 1024 by 1024 with no transparency. The one there is a placeholder.
-- **Opening screen:** replace `ios/App/App/Assets.xcassets/Splash.imageset/splash.png`, 396 by 396.
+- **Logo:** replace the symbols in `brand/` and run `npm run icons`. That draws the app icon, its dark and tinted versions, and the opening screen. The web page's tab icon uses `brand/symbol.svg` as it is.
 
 ## How it fits together
 
+- `brand/` holds the butterfly logo as drawings.
 - `src/models/` holds each model as JSON. Nothing in it knows about the screen.
 - `src/fold/` follows a model step by step. It works out where the paper is cut into flat pieces, how they stack, and where each one is at any moment.
   `guide.ts` works out from the fold itself what to hold and where it goes, so an arrow can't disagree with the paper.
