@@ -1,72 +1,91 @@
 import {
-  BackSide, BufferGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh, MeshStandardMaterial,
-  type DataTexture,
+  BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, FrontSide, Group, type Matrix4, Mesh,
+  MeshStandardMaterial, Vector3,
 } from 'three';
-import type { Motion } from '../fold/motion.ts';
-import type { Line, Model, Part } from '../fold/types.ts';
-import { paperTexture } from './texture.ts';
+import { seams, type Seam } from '../fold/geometry.ts';
+import type { Line, Model, Point } from '../fold/types.ts';
+import { Grain } from './grain.ts';
 
-/** Draws one step's parts. It knows nothing about which model or step it is showing. */
+/**
+ * Draws flat pieces of paper, all in one mesh, so a phone has as little to do as possible.
+ * It knows nothing about which model or step it is showing.
+ */
 export class Paper {
   readonly group = new Group();
-  private readonly up = new MeshStandardMaterial({ side: FrontSide, shadowSide: DoubleSide, roughness: 0.95 });
-  private readonly down = new MeshStandardMaterial({ side: BackSide, roughness: 0.95 });
-  private readonly textures = new Map<string, [DataTexture, DataTexture]>();
-  private readonly colours: Model['paper'];
-  private motion?: Motion;
+  readonly grain = new Grain();
+  private readonly faces: Mesh<BufferGeometry, MeshStandardMaterial>[];
+  private outlines: Point[][] = [];
+  private seams: Seam[] = [];
 
   constructor(colours: Model['paper']) {
-    this.colours = colours;
-    this.group.matrixAutoUpdate = false;
-  }
-
-  /** Swap in the parts and crease marks of a step. */
-  show(motion: Motion, creases: Line[]): void {
-    [this.up.map, this.down.map] = this.faces(creases);
-    if (this.motion === motion) return;
-    this.motion = motion;
-    this.group.traverse((o) => {
-      if (o instanceof Mesh) o.geometry.dispose();
-    });
-    this.group.clear();
-    for (const part of motion.parts) this.group.add(this.build(part));
-  }
-
-  pose(t: number): void {
-    this.motion?.pose(t).forEach((m, i) => {
-      const piece = this.group.children[i];
-      piece.matrix.copy(m);
-      piece.matrixWorldNeedsUpdate = true;
-    });
-  }
-
-  /** Both faces with these creases. Made once and kept. */
-  faces(creases: Line[]): [DataTexture, DataTexture] {
-    const key = JSON.stringify(creases);
-    let pair = this.textures.get(key);
-    if (!pair) {
-      pair = [paperTexture(this.colours.up, creases), paperTexture(this.colours.down, creases)];
-      this.textures.set(key, pair);
+    const look = { map: this.grain.texture, roughness: 0.95 };
+    this.faces = [
+      // One face casts for both. It must cast from either side, whichever way the paper is turned.
+      new Mesh(new BufferGeometry(), new MeshStandardMaterial({ ...look, color: new Color(colours.up), side: FrontSide, shadowSide: DoubleSide })),
+      new Mesh(new BufferGeometry(), new MeshStandardMaterial({ ...look, color: new Color(colours.down), side: BackSide })),
+    ];
+    this.faces[0].castShadow = true;
+    for (const face of this.faces) {
+      face.receiveShadow = true;
+      face.frustumCulled = false;
+      this.group.add(face);
     }
-    return pair;
   }
 
-  private build(part: Part): Group {
+  draw(outlines: Point[][], places: Matrix4[], creases: Line[]): void {
+    this.grain.show(creases);
+    if (outlines !== this.outlines) this.cut(outlines);
+    const { position, normal } = this.faces[0].geometry.attributes as Record<string, BufferAttribute>;
+    const facing = places.map((place) => new Vector3(0, 0, 1).transformDirection(place));
+    let n = 0;
+    const put = (v: Vector3, face: Vector3) => {
+      position.setXYZ(n, v.x, v.y, v.z);
+      normal.setXYZ(n, face.x, face.y, face.z);
+      n += 1;
+    };
+    const at = ([x, y]: Point, i: number) => new Vector3(x, y, 0).applyMatrix4(places[i]);
+    outlines.forEach((outline, i) => outline.forEach((p) => put(at(p, i), facing[i])));
+
+    // Stacked layers sit slightly apart. Bridge each fold with a small round bend, as real paper does. A fold around
+    // more layers bends wider, so it hides the ones inside it.
+    for (const { a, b, edge: [p, q] } of this.seams) {
+      const [pa, qa, pb, qb] = [at(p, a), at(q, a), at(p, b), at(q, b)];
+      const inward = new Vector3(p[1] - q[1], q[0] - p[0], 0);
+      const out = inward.clone().transformDirection(places[b]).sub(inward.transformDirection(places[a])).multiplyScalar(0.5);
+      const apart = pb.clone().sub(pa);
+      const bend = facing[a].clone().add(facing[b]).addScaledVector(out, apart.dot(facing[a]) > 0 ? -1 : 1).normalize();
+      const bulge = out.multiplyScalar(apart.length() / 2);
+      const pm = pa.clone().add(pb).multiplyScalar(0.5).add(bulge);
+      const qm = qa.clone().add(qb).multiplyScalar(0.5).add(bulge);
+      put(qa, facing[a]);
+      put(pa, facing[a]);
+      put(pm, bend);
+      put(qm, bend);
+      put(qm, bend);
+      put(pm, bend);
+      put(pb, facing[b]);
+      put(qb, facing[b]);
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+  }
+
+  private cut(outlines: Point[][]): void {
+    this.outlines = outlines;
+    this.seams = seams(outlines);
+    const corners = [...outlines, ...this.seams.flatMap(({ edge: [p, q] }) => [[q, p, p, q], [q, p, p, q]])];
+    const count = corners.reduce((n, o) => n + o.length, 0);
+    const moving = () => new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage);
     const geometry = new BufferGeometry();
-    const corners = part.outline.flatMap(([x, y]) => [x, y, 0]);
-    geometry.setAttribute('position', new Float32BufferAttribute(corners, 3));
-    geometry.setAttribute('uv', new Float32BufferAttribute(part.outline.flat(), 2));
-    geometry.setAttribute('normal', new Float32BufferAttribute(part.outline.flatMap(() => [0, 0, 1]), 3));
-    geometry.setIndex(part.outline.slice(2).flatMap((_, i) => [0, i + 1, i + 2]));
-
-    const piece = new Group();
-    piece.matrixAutoUpdate = false;
-    for (const material of [this.up, this.down]) {
-      const mesh = new Mesh(geometry, material);
-      mesh.castShadow = material === this.up;
-      mesh.receiveShadow = true;
-      piece.add(mesh);
-    }
-    return piece;
+    geometry.setAttribute('position', moving());
+    geometry.setAttribute('normal', moving());
+    geometry.setAttribute('uv', new BufferAttribute(new Float32Array(corners.flat(2)), 2));
+    let first = 0;
+    geometry.setIndex(corners.flatMap((outline) => {
+      const at = first;
+      first += outline.length;
+      return outline.slice(2).flatMap((_, i) => [at, at + i + 1, at + i + 2]);
+    }));
+    this.faces[0].geometry.dispose();
+    for (const face of this.faces) face.geometry = geometry;
   }
 }

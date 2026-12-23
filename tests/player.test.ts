@@ -91,3 +91,13 @@ test('a hidden tab does not make the fold skip ahead', () => {
   p.player.tick(60_000);
   assert.ok(p.player.t - t < 0.03);
 });
+
+test('fold again goes straight to the blank sheet, and starts over', () => {
+  const p = setUp();
+  p.next(); p.finish(); p.next(); p.run(500);
+  p.player.restart();
+  assert.equal(p.player.moving, false);
+  assert.deepEqual(p.place(), [0, 0, 0]);
+  p.next(); p.finish();
+  assert.deepEqual(p.place(), [1, 0, 1]);
+});

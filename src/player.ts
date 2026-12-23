@@ -1,6 +1,8 @@
 import type { Step } from './fold/types.ts';
 
-const DURATION: Record<Step['type'], number> = { crease: 3200, collapse: 3600 };
+const DURATION: Record<Step['type'], number> = {
+  crease: 3200, fold: 2400, collapse: 3600, turn: 2000, pose: 2800,
+};
 const BACK_SPEED = 1.6;
 const REWIND_SPEED = 7;
 /** With reduced motion nothing glides: a fold shows these moments, one after the other. */
@@ -50,6 +52,12 @@ export class Player {
     this.screen -= 1;
     if (this.reduced()) this.rest();
     else this.glide(0, BACK_SPEED, () => this.rest(), now);
+  }
+
+  /** Back to the blank sheet at once, to fold another. */
+  restart(): void {
+    this.screen = 0;
+    this.rest();
   }
 
   replay(now: number): void {

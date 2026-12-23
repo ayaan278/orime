@@ -11,7 +11,6 @@ const find = <T extends HTMLElement>(id: string) => document.getElementById(id) 
 
 const canvas = find<HTMLCanvasElement>('paper');
 const caption = find('caption');
-const note = find('note');
 const marks = find('marks');
 const back = find<HTMLButtonElement>('back');
 const replay = find<HTMLButtonElement>('replay');
@@ -19,6 +18,8 @@ const next = find<HTMLButtonElement>('next');
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const player = new Player(model.steps, () => still.matches);
+
+const atEnd = () => player.screen === model.steps.length;
 
 function start(view: View): void {
   let waiting = false;
@@ -41,13 +42,13 @@ function start(view: View): void {
   const actions = {
     back: () => press((now) => player.back(now)),
     replay: () => press((now) => player.replay(now)),
-    next: () => press((now) => player.next(now)),
+    next: () => press((now) => (atEnd() ? player.restart() : player.next(now))),
   };
   back.onclick = actions.back;
   replay.onclick = actions.replay;
   next.onclick = actions.next;
   addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') actions.next();
+    if (e.key === 'ArrowRight' && !atEnd()) actions.next();
     if (e.key === 'ArrowLeft') actions.back();
   });
 
@@ -81,10 +82,9 @@ function label(): void {
   const { screen } = player;
   const step = model.steps[screen - 1];
   caption.textContent = step?.caption ?? model.intro;
-  note.textContent = step?.note ?? '';
   // Kept focusable, so that keyboard users aren't thrown to the top of the page.
   back.ariaDisabled = replay.ariaDisabled = String(screen === 0);
-  next.ariaDisabled = String(screen === model.steps.length);
+  next.textContent = atEnd() ? 'Fold again' : 'Next';
   marks.ariaLabel = screen === 0 ? `${model.steps.length} steps` : `Step ${screen} of ${model.steps.length}`;
   [...marks.children].forEach((mark, i) => {
     mark.className = i < screen ? 'done' : '';
