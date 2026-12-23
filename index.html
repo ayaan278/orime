@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Orime butterfly</title>
-    <meta name="claude:search" content="Orime butterfly, an early preview of a calm origami app. A 3D sheet of paper folds step by step on a sage background. Press Next, Back and Replay through 18 short steps, from a blank square to a finished traditional paper butterfly, and drag to look around it." />
+    <meta name="claude:search" content="Orime butterfly, an early preview of a calm origami app. A 3D sheet of paper folds step by step on a sage background. Drag a glowing corner or press Next through 18 short steps, with arrows and soft paper sounds, from a blank square to a traditional paper butterfly that wakes up and flies." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#c9d5cc" />
   </head>
@@ -11,12 +11,20 @@
     <header>
       <h1>Orime</h1>
       <p id="model"></p>
+      <button id="mute" type="button" aria-label="Mute sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+          <path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+          <path class="off" d="m16 9.5 5 5m0-5-5 5" />
+        </svg>
+      </button>
     </header>
-    <canvas id="paper" role="img" aria-label="A sheet of origami paper in 3D. Drag to look around it."></canvas>
+    <canvas id="paper" role="img" aria-label="A sheet of origami paper in 3D. Drag its glowing corner to fold it, or drag beside it to look around."></canvas>
     <footer>
       <div id="marks" role="img"></div>
       <div id="words" aria-live="polite">
         <p id="caption"></p>
+        <p id="hint"></p>
       </div>
       <nav aria-label="Steps">
         <button id="back" type="button">Back</button>

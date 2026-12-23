@@ -23,8 +23,18 @@ export interface Motion {
   pose(t: number): Matrix4[];
   /** Marks this step leaves in the paper, on the open sheet. */
   creases: Line[];
-  /** The moment those marks appear. The paper is always at rest then. */
-  creasedAt: number;
+  /** The moment the fold is fully closed. The marks appear then, while the paper is at rest. */
+  closedAt: number;
+  /** The paper as this step finds it. */
+  start: Piece[];
+  /** Which of the pieces move. */
+  moves: boolean[];
+  /** Where the folds lie on the table, for a dashed line. */
+  lines: Line[];
+  /** The pieces are strips of one curling sheet, so shade across their joins. */
+  curled?: boolean;
+  /** The finished model with its wings swung by -1 to 1. */
+  flap?(swing: number): Matrix4[];
   /** The paper as this step leaves it. */
   end: Piece[];
 }
@@ -59,9 +69,11 @@ function motionOf(step: Step, from: Piece[]): Motion {
   }
 }
 
+const CREASED = 0.45;
+
 /** A crease folds, rests while you press it, then opens. */
 function creaseProgress(t: number): number {
-  if (t < 0.45) return smooth(t / 0.45);
+  if (t < CREASED) return smooth(t / CREASED);
   if (t < 0.6) return 1;
   return 1 - smooth((t - 0.6) / 0.4);
 }
@@ -71,7 +83,7 @@ function foldAndOpen(folds: Fold[], from: Piece[]): Motion {
   return {
     ...motion,
     pose: (t) => closed(creaseProgress(clamp(t))),
-    creasedAt: 0.5,
+    closedAt: CREASED,
     // Open again, the paper is as it was: marked, but in one piece.
     end: from,
   };
@@ -79,25 +91,36 @@ function foldAndOpen(folds: Fold[], from: Piece[]): Motion {
 
 function foldFlat(folds: Fold[], from: Piece[]): Motion {
   const { closed, ...motion } = folding(folds, from);
-  return { ...motion, pose: (t) => closed(smooth(clamp(t))), creasedAt: 1 };
+  return { ...motion, pose: (t) => closed(smooth(clamp(t))), closedAt: 1 };
 }
 
 /** Cuts the paper along the folds. `closed` says where everything is, from 0 (not folded) to 1 (flat again). */
-function folding(folds: Fold[], from: Piece[]): Pick<Motion, 'outlines' | 'creases' | 'end'> & { closed(p: number): Matrix4[] } {
+function folding(folds: Fold[], from: Piece[]): Omit<Motion, 'pose' | 'closedAt'> & { closed(p: number): Matrix4[] } {
   let pieces: (Piece & { fold?: Fold })[] = from;
   const creases: Line[] = [];
+  const lines: Line[] = [];
   for (const fold of folds) {
     const before = pieces.filter((p) => p.fold).length;
+    const cuts: Point[] = [];
     pieces = pieces.flatMap((piece) => {
       if (piece.fold || !canMove(piece, fold)) return [piece];
       const { above, below, cut } = split(piece.outline, heightOver(piece, fold));
-      if (cut) creases.push(cut);
+      if (cut) {
+        creases.push(cut);
+        cuts.push(...cut.map((p) => onTable(piece.place, p)));
+      }
       return [
         ...(below.length ? [{ ...piece, outline: below }] : []),
         ...(above.length ? [{ ...piece, outline: above, fold, names: fold.name ? [...piece.names, fold.name] : piece.names }] : []),
       ];
     });
     if (pieces.filter((p) => p.fold).length === before) throw new Error('a fold moves nothing. Check its line and names.');
+    // The fold also runs along pieces that already end on the line.
+    for (const piece of pieces) {
+      if (piece.fold !== fold) continue;
+      cuts.push(...piece.outline.map((p) => onTable(piece.place, p)).filter((p) => Math.abs(side(fold.line, p)) < 1e-9));
+    }
+    lines.push(ends(fold.line, cuts));
   }
 
   const top = Math.max(...pieces.map((p) => p.layer));
@@ -117,6 +140,9 @@ function folding(folds: Fold[], from: Piece[]): Pick<Motion, 'outlines' | 'creas
   return {
     outlines: pieces.map((p) => p.outline),
     creases,
+    lines,
+    start: from,
+    moves: pieces.map((p) => Boolean(p.fold)),
     end,
     closed(p) {
       return rest(pieces, pieces.map((piece, i) => {
@@ -133,16 +159,76 @@ function folding(folds: Fold[], from: Piece[]): Pick<Motion, 'outlines' | 'creas
 }
 
 function turnOver({ axis }: TurnStep, from: Piece[]): Motion {
+  if (from.length === 1) return curlOver(axis, from[0]);
   const top = Math.max(...from.map((p) => p.layer));
   const over = (angle: number) => around(axis, angle);
   return {
     outlines: from.map((p) => p.outline),
     creases: [],
-    creasedAt: 1,
+    lines: [],
+    closedAt: 1,
+    start: from,
+    moves: from.map(() => true),
     end: from.map((p) => ({ ...p, place: over(Math.PI).multiply(p.place), layer: top - p.layer })),
     pose(t) {
       const p = smooth(clamp(t));
       return rest(from, from.map((piece) => over(p * Math.PI).multiply(up(piece.layer * LAYER_GAP)).multiply(piece.place)));
+    },
+  };
+}
+
+/** How many flat strips stand in for a curling sheet, and how much of it curls at once. */
+const STRIPS = 30;
+const CURL = 0.9;
+
+/**
+ * Turn a single sheet over the way a page turns: the left edge lifts and curls across, and the rest follows. Both faces
+ * stay in sight, so it never shrinks to a thin line. The strips are flat, so even here the paper doesn't stretch.
+ */
+function curlOver(axis: Line, sheet: Piece): Motion {
+  const [a, b] = axis;
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const left = new Vector3(-(b[1] - a[1]) / length, (b[0] - a[0]) / length, 0);
+  // How far across a point lies, from 0 at the right edge to 1 at the left.
+  const across = (p: Point) => side(axis, onTable(sheet.place, p)) / length + 0.5;
+
+  const outlines: Point[][] = [];
+  let rest = sheet.outline;
+  for (let i = STRIPS - 1; i > 0; i--) {
+    const { above, below } = split(rest, (p) => across(p) - i / STRIPS);
+    outlines.unshift(above);
+    rest = below;
+  }
+  outlines.unshift(rest);
+
+  return {
+    outlines,
+    creases: [],
+    lines: [],
+    closedAt: 1,
+    start: [sheet],
+    moves: outlines.map(() => true),
+    curled: true,
+    end: [{ ...sheet, place: around(axis, Math.PI).multiply(sheet.place) }],
+    pose(t) {
+      const p = smooth(clamp(t));
+      const angle = outlines.map((_, i) => Math.PI * smooth(clamp((p * (1 + CURL) - 1 + (i + 0.5) / STRIPS) / CURL)));
+      // Follow the curl from the right edge, and keep its middle over the same spot on the table.
+      const joints = [{ out: 0, z: 0 }];
+      for (const turn of angle) {
+        const { out, z } = joints.at(-1)!;
+        joints.push({ out: out + Math.cos(turn) / STRIPS, z: z + Math.sin(turn) / STRIPS });
+      }
+      const middle = joints.reduce((s, j) => s + j.out, 0) / joints.length;
+      return angle.map((turn, i) => {
+        const to = left.clone().multiplyScalar(joints[i].out - middle).setZ(joints[i].z);
+        const from = left.clone().multiplyScalar(0.5 - i / STRIPS);
+        return new Matrix4()
+          .makeTranslation(to)
+          .multiply(around(axis, turn))
+          .multiply(new Matrix4().makeTranslation(from))
+          .multiply(sheet.place);
+      });
     },
   };
 }
@@ -157,23 +243,25 @@ function shape({ turnings }: PoseStep, from: Piece[]): Motion {
     const h = t.fold === 'valley' ? Math.min(...levels) : Math.max(...levels);
     return { t, who, h: h * LAYER_GAP };
   });
+  const place = (p: number, swing: number) => from.map((piece, i) => {
+    const m = up(piece.layer * LAYER_GAP).multiply(piece.place);
+    for (const move of moves) {
+      if (!move.who[i]) continue;
+      const angle = ((p * move.t.angle + swing * (move.t.flap ?? 0)) * Math.PI) / 180;
+      m.premultiply(up(move.h).multiply(turning(move.t, angle)).multiply(up(-move.h)));
+    }
+    return m;
+  });
   return {
     outlines: from.map((p) => p.outline),
     creases: [],
-    creasedAt: 1,
+    lines: [],
+    closedAt: 1,
+    start: from,
+    moves: from.map(() => true),
     end: from,
-    pose(t) {
-      const p = smooth(clamp(t));
-      return rest(from, from.map((piece, i) => {
-        const m = up(piece.layer * LAYER_GAP).multiply(piece.place);
-        for (const move of moves) {
-          if (!move.who[i]) continue;
-          const angle = (p * move.t.angle * Math.PI) / 180;
-          m.premultiply(up(move.h).multiply(turning(move.t, angle)).multiply(up(-move.h)));
-        }
-        return m;
-      }));
-    },
+    pose: (t) => rest(from, place(smooth(clamp(t)), 0)),
+    flap: (swing) => rest(from, place(1, swing)),
   };
 }
 
@@ -199,7 +287,10 @@ function collapse({ parts }: CollapseStep, from: Piece[]): Motion {
   return {
     outlines: parts.map((p) => p.outline),
     creases: [],
-    creasedAt: 1,
+    lines: parts.flatMap((p) => (p.hinge ? [p.hinge.line] : [])),
+    closedAt: 1,
+    start: from,
+    moves: parts.map((p) => Boolean(p.hinge)),
     end: parts.map(({ id, outline, layer }, i) => ({ outline, place: closed[i], layer, names: [id] })),
     pose(t) {
       const p = smooth(clamp(t));
@@ -225,6 +316,13 @@ function around([a, b]: Line, angle: number): Matrix4 {
 function turning({ line, moving, fold }: { line: Line; moving: Point; fold: Direction }, angle: number): Matrix4 {
   const lifts = side(line, moving) > 0 ? 1 : -1;
   return around(line, (fold === 'valley' ? lifts : -lifts) * angle);
+}
+
+/** The two points that lie furthest apart along a line. */
+function ends([a, b]: Line, points: Point[]): Line {
+  const along = (p: Point) => (p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1]);
+  const sorted = [...points].sort((p, q) => along(p) - along(q));
+  return [sorted[0], sorted.at(-1)!];
 }
 
 function canMove(piece: Piece, { only, not }: Turning): boolean {

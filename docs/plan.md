@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 2, 23 December 2026. The butterfly has changed from version 1, and all 18 screens are built. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 2, 23 December 2026. The butterfly has changed from version 1. All 18 screens are built, with arrows, drag, sound and a butterfly that flies. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -12,11 +12,14 @@ Version 2, 23 December 2026. The butterfly has changed from version 1, and all 1
 ## Design rules
 
 - One sheet, one caption, one action per screen. A matching pair of folds counts as one action and moves together.
-- Drag a glowing corner or edge to fold. It snaps near the end and springs back if released early.
+- Each screen waits. A dashed line shows where the fold will be, an arrow shows where the paper goes, and a corner or edge glows. They step aside once the paper moves.
+- Drag a glowing corner or edge to fold. It snaps near the end, finishes by itself if let go past halfway, and springs back if let go sooner.
+- While a screen waits, the paper lifts a little a few times to show which part moves
+- Captions give each shape a picture to remember: a blanket, a book, cupboard doors, a wrapped sweet
 - Progress is a row of small crease marks, not a progress bar
 - Paper has a coloured front and pale back, and each model has its own colour
 - Plain background, soft shadow, subtle paper grain, one clean sans font
-- Soft fold sound, with mute
+- Soft fold sound, with mute. Nothing sounds before the first touch.
 - Avoid cherry blossoms, brush fonts, badges, streaks and pop-ups
 - Always include Back, Next and Replay buttons, and support reduced motion
 
@@ -24,7 +27,7 @@ Version 2, 23 December 2026. The butterfly has changed from version 1, and all 1
 
 Stack: Vite, TypeScript, Three.js. Mobile first. No backend or login.
 
-Flow: blank sheet, guided folds, butterfly flutters, fold again
+Flow: blank sheet, guided folds, butterfly flutters, tap it to make it fly, fold again
 
 The model is the traditional butterfly. The sheet runs from (0,0) to (1,1) and starts pale side up. Lines are always read on the model as it lies on the table, in the same coordinates.
 
@@ -58,8 +61,9 @@ Step 15 has no exact landmark, in this version or in the published ones. The cap
   - **crease**: a line, the side that moves, valley or mountain. It folds and opens again.
   - **fold**: the same, plus which named layers can move. It stays folded.
   - **collapse**: the parts, the crease each one hangs from, and how far it runs ahead of the others
-  - **turn**: the line the model turns over
-  - **pose**: the last shaping, where the model stops being flat
+  - **turn**: the line the model turns over. An open sheet curls over like a page, so both sides stay in view. A folded model turns in one piece.
+  - **pose**: the last shaping, where the model stops being flat, and how far each wing can beat
+- Arrows, fold lines and drag paths are worked out from the fold, never stored
 - Allow a future "photo" step type for user designs
 - Split paper at creases and rotate each part around its fold line
 - Offset layers slightly to prevent flicker. The gap is 0.0004 of the sheet's width, with a small round bend bridging each fold.
@@ -78,10 +82,10 @@ Library, user designs, 3D editor, accounts, payments, app stores
 ## Work order
 
 1. ~~Show one simple fold and the collapse~~ Done.
-2. ~~Complete the butterfly~~ Done, with buttons. **Stop for review.** This is where the project is now.
-3. Try the 18 captions on real paper with a beginner, and fix the ones that confuse. This is still open.
-4. Add drag, sound and flutter
-5. Test on a phone and fix
+2. ~~Complete the butterfly~~ Done.
+3. ~~Add arrows, drag, sound and flutter~~ Done, ahead of the paper test. **Stop for review.** This is where the project is now.
+4. Try the 18 captions on real paper with a beginner, and fix the ones that confuse. Still open.
+5. Test on a phone and fix. Still open.
 
 ## What changed from version 1
 
@@ -94,6 +98,7 @@ Library, user designs, 3D editor, accounts, payments, app stores
 | Diagonals creased before turning over | It matches the way those creases bend in the collapse |
 | The four sides collapse together | Published instructions do the top, then the bottom. Together is one smooth motion in which the paper stays rigid. Check on real paper that beginners can do it |
 | A frame rate for "smooth" | So that it can be passed or failed |
-| A paper test before drag is added | A confusing step is cheapest to find on paper |
+| Arrows and fold lines on every screen | The caption alone doesn't show which part moves |
+| A paper test, still to do | A confusing step is cheapest to find on paper |
 
 Sources for the model: [origami.me](https://origami.me/butterfly) and [the City of San Diego](https://www.sandiego.gov/sites/default/files/fold_an_origami_butterfly.pdf) both call it traditional. Their drawings, photos and wording are theirs, so Orime uses its own.

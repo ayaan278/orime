@@ -22,13 +22,16 @@ body {
 
 header {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 10px;
   padding: max(18px, env(safe-area-inset-top)) 22px 0;
 }
 
 h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
 header p { margin: 0; font-size: 15px; color: var(--quiet); }
+#mute { display: grid; place-items: center; min-width: 0; width: 44px; min-height: 44px; margin: -8px -10px -8px auto; padding: 0; background: none; }
+#mute:hover { background: rgb(255 255 255 / 0.42); }
+#mute[aria-pressed='true'] .on, #mute[aria-pressed='false'] .off { display: none; }
 
 canvas {
   display: block;
@@ -40,7 +43,8 @@ canvas {
   /* A long shadow fades out instead of stopping at the canvas edge. */
   mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
 }
-canvas:active { cursor: grabbing; }
+canvas:active, canvas.holding { cursor: grabbing; }
+canvas.ready { cursor: pointer; }
 
 footer {
   display: grid;
@@ -57,11 +61,13 @@ footer {
   opacity: 0.55;
   transform: rotate(-45deg);
 }
+#marks i.now { border-top: 3px dashed var(--ink); opacity: 1; }
 #marks i.done { border-top: 3px solid var(--ink); opacity: 1; }
 
 /* Room for the longest words, so the paper never shifts when the words change. */
 #words { display: grid; align-content: start; gap: 6px; width: 100%; max-width: 36ch; min-height: 104px; text-align: center; }
 #words p { margin: 0; text-wrap: balance; }
+#hint { font-size: 15px; color: var(--quiet); }
 #caption { font-size: 20px; line-height: 1.28; font-weight: 550; letter-spacing: -0.01em; }
 
 nav { display: flex; gap: 8px; }

@@ -6,11 +6,12 @@
     "down": "#ee6c47"
   },
   "intro": "Lay a square in front of you, pale side up.",
+  "finish": "It's awake. You made a butterfly.",
   "steps": [
     {
       "id": "half-up",
       "type": "crease",
-      "caption": "Bring the bottom edge up to the top. Press the fold, then open it.",
+      "caption": "Pull the bottom edge up to the top, like a blanket. Press the fold, then open it.",
       "folds": [
         {
           "line": [[0, 0.5], [1, 0.5]],
@@ -22,7 +23,7 @@
     {
       "id": "half-across",
       "type": "crease",
-      "caption": "Bring the left edge across to the right. Press the fold, then open it.",
+      "caption": "Now close it like a book, left edge over to the right. Press, then open it.",
       "folds": [
         {
           "line": [[0.5, 0], [0.5, 1]],
@@ -34,7 +35,7 @@
     {
       "id": "diagonal-one",
       "type": "crease",
-      "caption": "Fold the bottom left corner to the top right. Press, then open it.",
+      "caption": "Make a triangle: bottom left corner up to the top right. Press, then open it.",
       "folds": [
         {
           "line": [[0, 1], [1, 0]],
@@ -46,7 +47,7 @@
     {
       "id": "diagonal-two",
       "type": "crease",
-      "caption": "Fold the bottom right corner to the top left. Press, then open it.",
+      "caption": "And its twin: bottom right corner up to the top left. Press, then open it.",
       "folds": [
         {
           "line": [[0, 0], [1, 1]],
@@ -58,13 +59,13 @@
     {
       "id": "over",
       "type": "turn",
-      "caption": "Turn the paper over, like a page. The coloured side is up now.",
+      "caption": "Turn the paper over, like a page. The coloured side needs just one fold.",
       "axis": [[0.5, 0], [0.5, 1]]
     },
     {
       "id": "corners",
       "type": "crease",
-      "caption": "Fold all four corners to the middle, where the creases cross. Press, then open them.",
+      "caption": "Fold all four corners to the middle, like an envelope. Press, then open them.",
       "folds": [
         {
           "line": [[0.5, 0], [0, 0.5]],
@@ -91,13 +92,13 @@
     {
       "id": "back-over",
       "type": "turn",
-      "caption": "Turn the paper back over, so the pale side is up again.",
+      "caption": "Turn the page back. The pale side is up again.",
       "axis": [[0.5, 0], [0.5, 1]]
     },
     {
       "id": "sides",
       "type": "crease",
-      "caption": "Fold the left and right edges in to meet at the middle crease. Press, then open them.",
+      "caption": "Close the left and right sides like cupboard doors, to meet in the middle. Press, then open them.",
       "folds": [
         {
           "line": [[0.25, 0], [0.25, 1]],
@@ -114,7 +115,7 @@
     {
       "id": "ends",
       "type": "crease",
-      "caption": "Fold the top and bottom edges in to meet at the middle crease. Press, then open them.",
+      "caption": "The same doors again, now from the top and bottom. Press, then open them.",
       "folds": [
         {
           "line": [[0, 0.25], [1, 0.25]],
@@ -131,7 +132,7 @@
     {
       "id": "collapse",
       "type": "collapse",
-      "caption": "Lift all four sides and press them in to the middle together. The corners swing out into points.",
+      "caption": "The magic one. Push all four sides in at once, and the corners pop out into points.",
       "parts": [
         {
           "id": "centre",
@@ -231,7 +232,7 @@
     {
       "id": "points-down",
       "type": "fold",
-      "caption": "Each side has two points. Fold the lower ones down, so they meet at the bottom.",
+      "caption": "It looks like a wrapped sweet. Pull the two lower points down, to meet at the bottom.",
       "folds": [
         {
           "line": [[0.5, 0.5], [0.75, 0.25]],
@@ -250,7 +251,7 @@
     {
       "id": "top-behind",
       "type": "fold",
-      "caption": "Fold the top half behind, along the middle.",
+      "caption": "Fold the top half behind, like bending backwards.",
       "folds": [
         {
           "line": [[0, 0.5], [1, 0.5]],
@@ -263,7 +264,7 @@
     {
       "id": "narrow",
       "type": "fold",
-      "caption": "On the front layer, fold both side corners in. Crease from the top corner to halfway down the slope.",
+      "caption": "Fold in both side corners of the front layer, from the top corner to halfway down the slope.",
       "folds": [
         {
           "line": [[0.75, 0.5], [0.625, 0.125]],
@@ -282,7 +283,7 @@
     {
       "id": "in-half",
       "type": "fold",
-      "caption": "Fold the whole butterfly in half, left side over right.",
+      "caption": "Can you see the wings? Close them, left side over right.",
       "folds": [
         {
           "line": [[0.5, 0], [0.5, 1]],
@@ -295,7 +296,7 @@
     {
       "id": "wing-one",
       "type": "fold",
-      "caption": "Fold the top wing back to the left on a slant, to leave a slim body. A little more or less is fine.",
+      "caption": "Fold the top wing back on a slant, so a slim body peeks out. A little more or less is fine.",
       "folds": [
         {
           "line": [[0.5, 0.25], [0.59, 0.5]],
@@ -309,13 +310,13 @@
     {
       "id": "flip",
       "type": "turn",
-      "caption": "Turn the butterfly over, like a page.",
+      "caption": "Turn it over, like a page.",
       "axis": [[0.5, 0], [0.5, 1]]
     },
     {
       "id": "wing-two",
       "type": "fold",
-      "caption": "Fold this wing back to the right, to match the first one.",
+      "caption": "Fold this wing back too, to match its twin.",
       "folds": [
         {
           "line": [[0.5, 0.25], [0.41, 0.5]],
@@ -329,10 +330,10 @@
     {
       "id": "open",
       "type": "pose",
-      "caption": "Hold the slim body and gently open both wings. Your butterfly is done.",
+      "caption": "Hold the slim body and open both wings. Gently, it's waking up.",
       "turnings": [
-        { "line": [[0.5, 0.25], [0.41, 0.5]], "moving": [0.9, 0.4], "fold": "valley", "only": ["second wing"], "angle": 62 },
-        { "line": [[0.5, 0.25], [0.41, 0.5]], "moving": [0.9, 0.4], "fold": "mountain", "only": ["first wing"], "angle": 62 },
+        { "line": [[0.5, 0.25], [0.41, 0.5]], "moving": [0.9, 0.4], "fold": "valley", "only": ["second wing"], "angle": 62, "flap": 30 },
+        { "line": [[0.5, 0.25], [0.41, 0.5]], "moving": [0.9, 0.4], "fold": "mountain", "only": ["first wing"], "angle": 62, "flap": 30 },
         { "line": [[0.5, 0], [0.5, 1]], "moving": [0.4, 0.4], "fold": "valley", "not": ["left side"], "angle": 12 },
         { "line": [[0.5, 0], [0.5, 1]], "moving": [0.4, 0.4], "fold": "mountain", "only": ["left side"], "angle": 12 },
         { "line": [[0.5, 0], [0.5, 1]], "moving": [0.6, 0.4], "fold": "valley", "angle": 90 }

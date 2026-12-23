@@ -32,7 +32,8 @@ export class Paper {
     }
   }
 
-  draw(outlines: Point[][], places: Matrix4[], creases: Line[]): void {
+  /** `curled` shades across the joins, so that strips of one curling sheet look smooth. */
+  draw(outlines: Point[][], places: Matrix4[], creases: Line[], curled = false): void {
     this.grain.show(creases);
     if (outlines !== this.outlines) this.cut(outlines);
     const { position, normal } = this.faces[0].geometry.attributes as Record<string, BufferAttribute>;
@@ -44,7 +45,14 @@ export class Paper {
       n += 1;
     };
     const at = ([x, y]: Point, i: number) => new Vector3(x, y, 0).applyMatrix4(places[i]);
-    outlines.forEach((outline, i) => outline.forEach((p) => put(at(p, i), facing[i])));
+    const soft = new Map<string, Vector3>();
+    if (curled) {
+      for (const { a, b, edge } of this.seams) {
+        const between = facing[a].clone().add(facing[b]).normalize();
+        for (const p of edge) for (const i of [a, b]) soft.set(`${i}:${p}`, between);
+      }
+    }
+    outlines.forEach((outline, i) => outline.forEach((p) => put(at(p, i), soft.get(`${i}:${p}`) ?? facing[i])));
 
     // Stacked layers sit slightly apart. Bridge each fold with a small round bend, as real paper does. A fold around
     // more layers bends wider, so it hides the ones inside it.

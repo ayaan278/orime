@@ -77,7 +77,8 @@ export interface TurnStep extends StepBase {
  */
 export interface PoseStep extends StepBase {
   type: 'pose';
-  turnings: (Turning & { angle: number })[];
+  /** `flap` is how far this turning swings when the finished model comes alive. All angles are in degrees. */
+  turnings: (Turning & { angle: number; flap?: number })[];
 }
 
 export type Step = CreaseStep | FoldStep | CollapseStep | TurnStep | PoseStep;
@@ -88,5 +89,7 @@ export interface Model {
   /** Colours of the face that is up and the face that is down at the start. */
   paper: { up: string; down: string };
   intro: string;
+  /** What to say once the model is finished. */
+  finish: string;
   steps: Step[];
 }
