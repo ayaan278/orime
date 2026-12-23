@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import sharp, { type Sharp } from 'sharp';
 
-/** Draw every icon from the symbols in brand/. To change the logo, replace those and run `npm run icons`. */
+/** Draw every icon from the butterfly in brand/svg/. To change the logo, replace those and run `npm run icons`. */
 const ASSETS = 'ios/App/App/Assets.xcassets';
 const TABLE = '#c9d5cc';
 /** How much of the icon the symbol's own square takes up. */
@@ -11,7 +11,7 @@ const ROOM = 0.74;
 function draw(symbol: string, size: number, room: number, ground?: string): Sharp {
   const width = Math.round(size * room);
   const edge = Math.round((size - width) / 2);
-  const inner = readFileSync(`brand/${symbol}.svg`, 'utf8').replace(/width="\d+" height="\d+"/, `x="${edge}" y="${edge}" width="${width}" height="${width}"`);
+  const inner = readFileSync(`brand/svg/1-butterfly-${symbol}.svg`, 'utf8').replace(/width="\d+" height="\d+"/, `x="${edge}" y="${edge}" width="${width}" height="${width}"`);
   const back = ground ? `<rect width="${size}" height="${size}" fill="${ground}"/>` : '';
   return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${back}${inner}</svg>`));
 }

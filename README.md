@@ -18,6 +18,7 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host` and visit t
 ```bash
 npm test        # checks the paper (no stretching, tearing or passing through itself), the arrows, the drag and the sounds
 npm run build   # type-checks, then builds into dist/
+npm run page    # packs the build into one file, orime.html, to send or host
 ```
 
 ## Put it on an iPhone
@@ -41,11 +42,11 @@ The app works offline. It has no accounts and sends nothing anywhere.
 To change it:
 
 - **Name or identifier:** edit `capacitor.config.json`. The web page and the iPhone app both read it.
-- **Logo:** replace the symbols in `brand/` and run `npm run icons`. That draws the app icon, its dark and tinted versions, and the opening screen. The web page's tab icon uses `brand/symbol.svg` as it is.
+- **Logo:** replace the butterfly symbols in `brand/svg/` and run `npm run icons`. That draws the app icon, its dark and tinted versions, and the opening screen. The web page's tab icon uses the symbol as it is.
 
 ## How it fits together
 
-- `brand/` holds the butterfly logo as drawings.
+- `brand/` holds the logos, and [says which is for what](brand/README.md).
 - `src/models/` holds each model as JSON. Nothing in it knows about the screen.
 - `src/fold/` follows a model step by step. It works out where the paper is cut into flat pieces, how they stack, and where each one is at any moment.
   `guide.ts` works out from the fold itself what to hold and where it goes, so an arrow can't disagree with the paper.
