@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 5, 24 December 2026. There are now eleven models, one more that is hidden, and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 6, 24 December 2026. There are now thirteen models, one more that is hidden, and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -122,6 +122,22 @@ Where they differ from the published ones, or from real paper:
 
 None of the three has a known designer. The [Public Paperfolding History Project](https://origamiheaven.com/) finds the first clear mention of the [paper dart](https://origamiheaven.com/historyofthepaperdart.htm) in 1786, of the [salt cellar](https://origamiheaven.com/historyofthesaltcellar.htm), which is the same fold as the fortune teller, in 1836, and of the [water bomb](https://www.origamiheaven.com/historyofthewaterbomb.htm) in 1863. The order of folds for the water bomb was checked against [origami.me](https://origami.me/waterbomb/). The words, drawings and proportions are Orime's own.
 
+## Milestone 5: turtle and rabbit
+
+Ayaan asked for these two on 24 December. Both had to finish in 3D, like the others.
+
+| Model | Level | Steps | Sheet | Hardest step | Comes alive |
+|---|---|---|---|---|---|
+| Turtle | Medium | 12 | Square, coloured side up | 10, open the layers beside the head to make a neck | Walks a slow round, two feet at a time |
+| Rabbit | Medium | 13 | Square, coloured side down | 8, tuck the tips into the pockets | Wiggles its ears, looks around and hops |
+
+Where they differ from the published ones, or from real paper:
+
+- **Turtle:** the published one makes the tail pleat to one side and rounds the corners at the end. Here the pleat is pinched under the middle, and the corners are rounded early, while everything lies flat. The shell is exact: with square corners in front of the pleat, the angle of the dome follows from the size of the pinch. The head stays in line with the shell, and doesn't look up.
+- **Rabbit:** it starts as the water bomb, with one lock instead of two, and gets its ears on the other side. Blowing it up, the belly, the back and the face stay flat, a web of paper ties each ear to the back, and the sides unfold in long triangles. Those triangles can't bend as real paper does. So they part by up to 2 mm on a 10 cm sheet on the way, and for about a sixtieth of a second two small ones on each side pass through each other. The body ends a little slimmer at the waist than a real one that is blown up hard.
+
+Neither has a known designer. The [Public Paperfolding History Project](https://origamiheaven.com/historyoftheblowupbunny.htm) finds the first record of the blow-up rabbit in a Chinese book from 1917. The turtle is listed as traditional by [origami.me](https://origami.me/turtle/), but no early source for it has turned up, so look once more before the app is sold. Many other turtles have a named designer, and those were left alone. The order of folds for the rabbit was checked against [make-origami.com](https://make-origami.com/origami-blow-up-bunny/). The words, drawings and proportions are Orime's own.
+
 ## Technical rules
 
 - Store the model as JSON steps, separate from the viewer
@@ -159,7 +175,8 @@ Search and collections, user designs, 3D editor, accounts, payments, app stores
 6. ~~Add a boat, a duck, a frog and a crane, with a screen to choose~~ Done, on screen only. None of their captions has been tried on real paper.
 7. ~~Add a ninja star, a swan, a fox and a dove~~ Done, on screen only.
 8. ~~Add a paper plane, a fortune teller and a water bomb~~ Done, on screen only. The water bomb is hidden for now.
-9. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
+9. ~~Add a turtle and a rabbit~~ Done, on screen only.
+10. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
 
 ## What changed from version 1
 

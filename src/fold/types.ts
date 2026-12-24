@@ -172,6 +172,6 @@ export interface Model {
   /** What a tap does then, in a few words. */
   tap: string;
   /** How the finished model comes alive. */
-  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle' | 'glide' | 'soar' | 'wag' | 'spin' | 'sail' | 'snap' | 'bounce';
+  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle' | 'glide' | 'soar' | 'wag' | 'spin' | 'sail' | 'snap' | 'bounce' | 'crawl';
   steps: Step[];
 }

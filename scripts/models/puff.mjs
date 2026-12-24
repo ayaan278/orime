@@ -85,7 +85,7 @@ const held = ([s, t], a) => (s < 1e-9 && t <= 1 + 1e-9 ? [1, Math.sin(a), t]
   : Math.abs(s - (t - 1)) < 1e-9 ? [1 - s, Math.sin(a) * (1 - s), 1 + s * Math.cos(a)] : undefined);
 
 /** How deep inside a triangle the line from p to q goes through it, or 0 if it doesn't. */
-function bite(p, q, a, b, c) {
+export function bite(p, q, a, b, c) {
   const sub = (x, y) => [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
   const cross = (x, y) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
   const n = cross(sub(b, a), sub(c, a)), size = Math.sqrt(dot(n, n)) + 1e-12;
@@ -151,7 +151,7 @@ export function puff(M, steps) {
 }
 
 /** Turn around a line by an angle in radians. */
-const around = (a, b, angle) => new Matrix4().makeTranslation(...a.toArray())
+export const around = (a, b, angle) => new Matrix4().makeTranslation(...a.toArray())
   .multiply(new Matrix4().makeRotationAxis(b.clone().sub(a).normalize(), angle))
   .multiply(new Matrix4().makeTranslation(...a.clone().negate().toArray()));
 

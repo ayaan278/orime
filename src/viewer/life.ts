@@ -290,6 +290,26 @@ function bounce(seconds: number, home: Vector3): Living {
   return { swing: 0, place };
 }
 
+const CRAWL = 10;
+const PACES = 12;
+
+/** The turtle walks a slow round, two feet at a time, and comes back to where it stood. */
+function crawl(seconds: number, home: Vector3): Living {
+  const s = Math.min(CRAWL, Math.max(0, seconds));
+  if (s <= 0 || s >= CRAWL) return { swing: 0, place: new Matrix4() };
+  const gone = s / CRAWL - Math.sin((2 * Math.PI * s) / CRAWL) / (2 * Math.PI);
+  const busy = smooth(s / 0.9) * smooth((CRAWL - s) / 0.9);
+  const turned = 2 * Math.PI * gone;
+  const step = Math.sin(Math.PI * PACES * gone) * busy;
+  const place = new Matrix4()
+    // It looks towards you, and turns to its left.
+    .makeTranslation(home.x + ROUND * (1 - Math.cos(turned)), home.y - ROUND * Math.sin(turned), 0.006 * Math.abs(step))
+    .multiply(new Matrix4().makeRotationZ(turned + 0.05 * step))
+    .multiply(new Matrix4().makeRotationY(0.05 * step))
+    .multiply(back(home));
+  return { swing: step, place };
+}
+
 /** How each kind of model comes alive, and for how many seconds. */
 export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, home: Vector3): Living }> = {
   fly: { long: FLIGHT, at: fly },
@@ -304,4 +324,5 @@ export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, 
   sail: { long: OFF + BACK, at: sail },
   snap: { long: SNAPS * SNAP, at: snap },
   bounce: { long: flights.reduce((a, b) => a + b, 0), at: bounce },
+  crawl: { long: CRAWL, at: crawl },
 };

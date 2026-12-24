@@ -93,7 +93,7 @@ function check(id: string, model: Model, motions: Motion[]): void {
 }
 
 for (const [id, model] of Object.entries({ ...models, ...hidden })) {
-  if (!['fly', 'flap', 'soar', 'wag', 'sail', 'snap'].includes(model.ending)) continue;
+  if (!['fly', 'flap', 'soar', 'wag', 'sail', 'snap', 'crawl'].includes(model.ending)) continue;
   test(`${id}: what beats or wags can go all the way without tearing, touching or leaving the table`, () => {
     const last = follow(model).at(-1)!;
     const { outlines, flap, end, gap } = last;

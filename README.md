@@ -2,7 +2,7 @@
 
 Pick up a sheet. Make something.
 
-A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of eleven traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
+A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of thirteen traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
 
 | Model | Level | Steps | When you tap it |
 |---|---|---|---|
@@ -15,12 +15,14 @@ A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of 
 | [Dove](docs/pictures/dove.png) | Medium | 11 | It flies once around |
 | [Duck](docs/pictures/duck.png) | Medium | 12 | It waddles once around |
 | [Jumping frog](docs/pictures/frog.png) | Medium | 16 | It jumps away, and comes home |
+| [Turtle](docs/pictures/turtle.png) | Medium | 12 | It walks a slow round |
+| [Rabbit](docs/pictures/rabbit.png) | Medium | 13 | It wiggles its ears and hops |
 | [Butterfly](docs/pictures/butterfly.png) | Medium | 18 | It flies |
 | [Crane](docs/pictures/crane.png) | Hard | 21 | It beats its wings |
 
-![The eleven finished models](docs/pictures/models.png)
+![The thirteen finished models](docs/pictures/models.png)
 
-A twelfth model, the water bomb, is finished but hidden for now. `src/models/index.ts` says how to bring it back.
+A fourteenth model, the water bomb, is finished but hidden for now. `src/models/index.ts` says how to bring it back.
 
 ## Run it
 
