@@ -143,7 +143,9 @@ k.add({ id: 'over-again', type: 'turn', caption: 'Turn it over again. There is t
 {
   // A pinch at the back takes a narrow wedge out of the shell. The front halves then have to tip down to the sides, and
   // the back has to fall away: with square corners in front, the two always go together, and the paper never bends.
-  const PITCH = 1.3, LEG = [62, 25, 12], STEP = 9;
+  const PITCH = 1.3, LEG = [62, 25, 12], LIFT = 14;
+  // As it walks, the two feet on one side come up while it leans on the other.
+  const raised = (d) => (d > 0 ? [0, 0, LIFT] : [LIFT, 0, 0]);
   const PEAK = Math.SQRT2 - 1; // where the two side corners meet the middle line
   const SIDE = 20 / D, FALL = 28 / D, DART = Math.asin(Math.sin(SIDE) * Math.sin(FALL));
   const KNEE = 0.45, ANKLE = 0.58, HEEL = 1.04;
@@ -198,10 +200,10 @@ k.add({ id: 'over-again', type: 'turn', caption: 'Turn it over again. There is t
         body(`${n} front`, 'whole', middle, at(d, 0), (p) => !rear(p) && mine(p, d) && !paw(p, KNEE) && !p.is('head')),
         // The head lies deeper in the pile, so it bends at its own height.
         { ...body(`${n} front`, 'whole', middle, at(d, 0), (p) => mine(p, d) && p.is('head')), id: `${n} head`, at: top((p) => p.is('head')) },
-        { id: `${n} leg`, on: `${n} front`, line: [at(d * KNEE, -1), at(d * KNEE, 1)], rises: at(d, 0), turn: -LEG[0], flap: STEP * d, pick: (p) => !rear(p) && mine(p, d) && paw(p, KNEE) && !paw(p, ANKLE) },
+        { id: `${n} leg`, on: `${n} front`, line: [at(d * KNEE, -1), at(d * KNEE, 1)], rises: at(d, 0), turn: -LEG[0], flap: raised(d), pick: (p) => !rear(p) && mine(p, d) && paw(p, KNEE) && !paw(p, ANKLE) },
         { id: `${n} toes`, on: `${n} leg`, line: [at(d * ANKLE, -1), at(d * ANKLE, 1)], rises: at(d, 0), turn: LEG[1], pick: (p) => !rear(p) && mine(p, d) && paw(p, ANKLE) },
         body(`${n} rear`, `${n} front`, across(PEAK), at(0, 1), (p) => rear(p) && lean(p) * d > DART && !foot(p, d)),
-        { id: `${n} heel`, on: `${n} rear`, line: [at(d * HEEL, 0), at(0, HEEL)], rises: at(d, 1), turn: -LEG[2], flap: -STEP * d, pick: (p) => rear(p) && foot(p, d) },
+        { id: `${n} heel`, on: `${n} rear`, line: [at(d * HEEL, 0), at(0, HEEL)], rises: at(d, 1), turn: -LEG[2], flap: raised(d), pick: (p) => rear(p) && foot(p, d) },
         // Inside the pleat, each layer bends at its own height too.
         ...inPleat.map((h) => ({ ...body(`${n} dart`, `${n} rear`, line(d * DART), at(0, 1), (p) => p.layer === h && rear(p) && lean(p) * d > 0 && lean(p) * d < DART), id: `${n} dart ${h}`, at: top() - 0.45 * (top() - h) })),
       ]),

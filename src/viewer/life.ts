@@ -290,24 +290,38 @@ function bounce(seconds: number, home: Vector3): Living {
   return { swing: 0, place };
 }
 
-const CRAWL = 10;
-const PACES = 12;
+/** Once around takes this many pairs of steps, and each step this many seconds. */
+const PAIRS = 16;
+const PACE = 0.42;
+/** How far it swings round on the inner foot, and back on the outer one. Once around, that makes one full turn. */
+const OUTER = -0.08;
+const INNER = (2 * Math.PI) / PAIRS - OUTER;
+/** Where a front foot stands, seen from the middle of the turtle, and how far the others come off the table. */
+const FOOT = { aside: 0.251, ahead: 0.223 };
+const LEAN = 0.085;
+/** Left, right, left, right. It starts and ends in the middle of a stride, so it comes back to where it stood. */
+const TREADS = Array.from({ length: 2 * PAIRS + 1 }, (_, i) => ({ side: i % 2 ? -1 : 1, turn: i % 2 ? OUTER : i === 0 || i === 2 * PAIRS ? INNER / 2 : INNER }));
 
-/** The turtle walks a slow round, two feet at a time, and comes back to where it stood. */
+/**
+ * The turtle walks a slow round. With stiff paper legs it goes the way you would walk it by hand: it leans on one front
+ * foot, swings round on it, sets the others down, and leans on the next. The foot it leans on never slides.
+ */
 function crawl(seconds: number, home: Vector3): Living {
-  const s = Math.min(CRAWL, Math.max(0, seconds));
-  if (s <= 0 || s >= CRAWL) return { swing: 0, place: new Matrix4() };
-  const gone = s / CRAWL - Math.sin((2 * Math.PI * s) / CRAWL) / (2 * Math.PI);
-  const busy = smooth(s / 0.9) * smooth((CRAWL - s) / 0.9);
-  const turned = 2 * Math.PI * gone;
-  const step = Math.sin(Math.PI * PACES * gone) * busy;
-  const place = new Matrix4()
-    // It looks towards you, and turns to its left.
-    .makeTranslation(home.x + ROUND * (1 - Math.cos(turned)), home.y - ROUND * Math.sin(turned), 0.006 * Math.abs(step))
-    .multiply(new Matrix4().makeRotationZ(turned + 0.05 * step))
-    .multiply(new Matrix4().makeRotationY(0.05 * step))
-    .multiply(back(home));
-  return { swing: step, place };
+  const long = TREADS.length * PACE;
+  const s = Math.min(long, Math.max(0, seconds));
+  if (s <= 0 || s >= long) return { swing: 0, place: new Matrix4() };
+  const n = Math.min(TREADS.length - 1, Math.floor(s / PACE)), now = s / PACE - n;
+  const place = new Matrix4().makeTranslation(home.x, home.y, 0);
+  const lift = Math.sin(Math.PI * now) ** 2;
+  TREADS.slice(0, n + 1).forEach(({ side, turn }, i) => {
+    // It looks towards you, so its left is on your right.
+    const foot = new Vector3(side * FOOT.aside, -FOOT.ahead, 0);
+    place.multiply(new Matrix4().makeTranslation(foot)).multiply(new Matrix4().makeRotationZ(i < n ? turn : turn * smooth(now)));
+    // It leans over the foot, so that the far hind foot comes up the most.
+    if (i === n) place.multiply(new Matrix4().makeRotationAxis(new Vector3(0.79, side * 0.61, 0), LEAN * lift));
+    place.multiply(new Matrix4().makeTranslation(foot.negate()));
+  });
+  return { swing: -TREADS[n].side * lift, place: place.multiply(back(home)) };
 }
 
 /** How each kind of model comes alive, and for how many seconds. */
@@ -324,5 +338,5 @@ export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, 
   sail: { long: OFF + BACK, at: sail },
   snap: { long: SNAPS * SNAP, at: snap },
   bounce: { long: flights.reduce((a, b) => a + b, 0), at: bounce },
-  crawl: { long: CRAWL, at: crawl },
+  crawl: { long: TREADS.length * PACE, at: crawl },
 };

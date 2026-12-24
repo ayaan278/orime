@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
+import { follow } from '../src/fold/motion.ts';
+import { models } from '../src/models/index.ts';
 import { LIVES } from '../src/viewer/life.ts';
 
 const home = new Vector3(0.5, 0.5, 0);
@@ -25,3 +27,24 @@ for (const [name, { long, at }] of Object.entries(LIVES)) {
     }
   });
 }
+
+test('crawl: the foot the turtle leans on stays where it is, and nothing goes through the table', () => {
+  const last = follow(models.turtle).at(-1)!;
+  const spots = (places: ReturnType<typeof last.pose>) => last.outlines.flatMap((o, i) => o.map(([x, y]) => new Vector3(x, y, 0).applyMatrix4(places[i])));
+  const still = spots(last.pose(1));
+  const mean = (k: 'x' | 'y') => (Math.min(...still.map((p) => p[k])) + Math.max(...still.map((p) => p[k]))) / 2;
+  const stands = new Vector3(mean('x'), mean('y'), 0);
+  const { long, at } = LIVES.crawl;
+  const when = (s: number) => {
+    const { swing, place } = at(s, stands);
+    return spots(last.flap!(swing).map((m) => m.premultiply(place)));
+  };
+  let before = when(0);
+  for (let s = 1 / 60; s < long; s += 1 / 60) {
+    const now = when(s);
+    assert.ok(Math.min(...now.map((p) => p.z)) > -1e-6, `under the table at ${s.toFixed(2)} seconds`);
+    const slides = Math.min(...now.map((p, i) => (p.z < 0.003 && before[i].z < 0.003 ? p.distanceTo(before[i]) : 1)));
+    assert.ok(slides < 0.001, `slides at ${s.toFixed(2)} seconds`);
+    before = now;
+  }
+});

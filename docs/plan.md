@@ -16,7 +16,7 @@ Version 6, 24 December 2026. There are now thirteen models, one more that is hid
 - Drag a glowing corner or edge to fold. It snaps near the end, finishes by itself if let go past halfway, and springs back if let go sooner.
 - While a screen waits, the paper lifts a little a few times to show which part moves
 - Captions give each shape a picture to remember: a blanket, a book, cupboard doors, a wrapped sweet
-- Progress is a row of small crease marks, not a progress bar
+- Progress is a row of dots, one for each step, not a progress bar
 - Paper has a coloured front and pale back, and each model has its own colour
 - Plain background, soft shadow, subtle paper grain, one clean sans font
 - No sound. Several folding sounds were tried and none was good enough, so every sound is out.
@@ -128,15 +128,15 @@ Ayaan asked for these two on 24 December. Both had to finish in 3D, like the oth
 
 | Model | Level | Steps | Sheet | Hardest step | Comes alive |
 |---|---|---|---|---|---|
-| Turtle | Medium | 12 | Square, coloured side up | 10, open the layers beside the head to make a neck | Walks a slow round, two feet at a time |
+| Turtle | Medium | 12 | Square, coloured side up | 10, open the layers beside the head to make a neck | Walks a slow round, leaning on one front foot and then the other |
 | Rabbit | Medium | 13 | Square, coloured side down | 8, tuck the tips into the pockets | Wiggles its ears, looks around and hops |
 
 Where they differ from the published ones, or from real paper:
 
-- **Turtle:** the published one makes the tail pleat to one side and rounds the corners at the end. Here the pleat is pinched under the middle, and the corners are rounded early, while everything lies flat. The shell is exact: with square corners in front of the pleat, the angle of the dome follows from the size of the pinch. The head stays in line with the shell, and doesn't look up.
-- **Rabbit:** it starts as the water bomb, with one lock instead of two, and gets its ears on the other side. Blowing it up, the belly, the back and the face stay flat, a web of paper ties each ear to the back, and the sides unfold in long triangles. Those triangles can't bend as real paper does. So they part by up to 2 mm on a 10 cm sheet on the way, and for about a sixtieth of a second two small ones on each side pass through each other. The body ends a little slimmer at the waist than a real one that is blown up hard.
+- **Turtle:** the published one makes the tail pleat to one side and rounds the corners at the end. Here the pleat is pinched under the middle, and the corners are rounded early, while everything lies flat. The shell is exact: with square corners in front of the pleat, the angle of the dome follows from the size of the pinch. The head stays in line with the shell, and doesn't look up. Its legs are stiff, so it walks as you would walk it by hand: it swings round on one front foot while the others come up, and that foot never slides.
+- **Rabbit:** it starts as the water bomb, with one lock instead of two, and gets its ears on the other side. Its full shape was matched to photos of folded ones on 24 December, after Ayaan found the first version not accurate: seen from the side it has a round back, a steep front and a small tail, and the ears stand side by side against the face. Blowing it up, the belly, the back and the face stay flat, a web of paper ties each ear to the back, and the sides buckle and come out in long triangles. Those triangles can't bend as real paper does. So they part by up to 2 mm on a 10 cm sheet on the way, and one small tucked piece on each side flips through its neighbours in about a sixtieth of a second.
 
-Neither has a known designer. The [Public Paperfolding History Project](https://origamiheaven.com/historyoftheblowupbunny.htm) finds the first record of the blow-up rabbit in a Chinese book from 1917. The turtle is listed as traditional by [origami.me](https://origami.me/turtle/), but no early source for it has turned up, so look once more before the app is sold. Many other turtles have a named designer, and those were left alone. The order of folds for the rabbit was checked against [make-origami.com](https://make-origami.com/origami-blow-up-bunny/). The words, drawings and proportions are Orime's own.
+Neither has a known designer. The [Public Paperfolding History Project](https://origamiheaven.com/historyoftheblowupbunny.htm) finds the first record of the blow-up rabbit in a Chinese book from 1917. The turtle is listed as traditional by [origami.me](https://origami.me/turtle/), but no early source for it has turned up, so look once more before the app is sold. Many other turtles have a named designer, and those were left alone. The order of folds for the rabbit was checked against [make-origami.com](https://make-origami.com/origami-blow-up-bunny/), and its shape against the photos there and on [Epic Origami](https://epicorigami.blogspot.com/2013/05/the-inflatable-bunny.html). The words, drawings and proportions are Orime's own.
 
 ## Technical rules
 

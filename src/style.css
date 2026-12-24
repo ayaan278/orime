@@ -86,16 +86,19 @@ footer {
   padding: 0 22px max(26px, env(safe-area-inset-bottom));
 }
 
-/* Each step is a crease: dashed until it is folded, then solid. */
-#marks { display: flex; gap: 5px; height: 18px; align-items: center; }
+/* One dot for each step: pale until it is folded, then dark. The step you are on is the big one. */
+#marks { display: flex; gap: 6px; height: 18px; align-items: center; }
 #marks i {
-  width: 12px;
-  border-top: 2px dashed var(--quiet);
-  opacity: 0.55;
-  transform: rotate(-45deg);
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--quiet);
+  opacity: 0.45;
+  transition: transform 0.25s, opacity 0.25s;
 }
-#marks i.now { border-top: 3px dashed var(--ink); opacity: 1; }
-#marks i.done { border-top: 3px solid var(--ink); opacity: 1; }
+#marks i.done { background: var(--ink); opacity: 1; }
+#marks i.now { background: var(--ink); opacity: 1; transform: scale(1.6); }
 
 /* Room for the longest words, so the paper never shifts when the words change. */
 #words { display: grid; align-content: start; gap: 6px; width: 100%; max-width: 36ch; min-height: 104px; text-align: center; }

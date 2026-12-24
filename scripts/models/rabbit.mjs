@@ -8,7 +8,7 @@ import { waterbomb } from './waterbomb.mjs';
 
 const V = 'valley', c = 0.5, T = Math.tan(Math.PI / 8), W = T / 2;
 /** How far the ears stand off the face at the end, and how far they swing when it comes alive. */
-const EAR = 55, WIGGLE = 9;
+const EAR = 12, WIGGLE = 8;
 /** Where the soft bend in each ear runs, from the widest place of the face to the tip. */
 const TIP = Math.atan2(2 * W - B, W - B) * D;
 /**
@@ -67,7 +67,7 @@ k.add({ id: 'out', type: 'fold', caption: 'Fold the two loose points out to the 
 k.add({ id: 'up', type: 'fold', caption: 'Fold both sides up, along the slanted edges underneath. There are the ears.', folds: S.map((d) => ({ line: [at(d, 0, 0), at(d, 0.5, 0.5)], moving: at(d, W, 0.05), fold: V, only: back, name: `${n(d)} tip` })) });
 {
   // Blowing it up. The belly with its locks, the back and the face stay flat. The sides buckle and unfold.
-  const FRAMES = 84, u = 0.125, M = mesh(), H = hinges(M, moments(M, FRAMES));
+  const FRAMES = 40, u = 0.125, M = mesh(), H = hinges(M, moments(M, FRAMES));
   const angles = (f) => H.angles.map((x) => f(...x) * D);
   const ears = (p) => p.is('left tip') || p.is('right tip');
   const belly = (p) => p.is('far') || p.is('left high') || p.is('right high');

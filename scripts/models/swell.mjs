@@ -9,7 +9,7 @@ const u = 0.125, T = Math.tan(Math.PI / 8);
 /** On the packet, from its middle line to the side and from the hole to the point: where the ears fold out, and its widest place. */
 export const B = T / (2 * (1 + T));
 /** Where the sides can bend on the middle line. */
-const JOINTS = [0.0654, 0.2006, 0.2299, 0.2774];
+const JOINTS = [0.075, 0.1807, 0.2027, 0.2586];
 const wide = { high: (y) => Math.min(y, u, 0.5 - y), low: (y) => Math.min(y, T * (0.5 - y)) };
 
 /**
@@ -54,11 +54,18 @@ export function parts([far, near, slope, brow]) {
 }
 const ANGLES = 4;
 /** How stiff the bends are, how strongly each moment leans towards its neighbours, and how much facing the same way counts. */
-const SOFT = 0.001, PULL = 0.5, FACE = 0.002;
+const SOFT = 0.001, PULL = 0.5, FACE = 0.0018;
+/** How closely the full body keeps to the shape of a real one. */
+const LIKE = 0.3;
 /** The same for the angles, how often they settle, and how much it counts when triangles meet: strangers, and those that share a point. */
-const EVEN = 0.025, ROUNDS = 200, APART = 10, NEAR = 2;
-/** How much the small pieces count for the pace, and how fast it goes through where triangles are in each other's way. */
-const PIECES = 0.1, POP = 0.05;
+const EVEN = 0.05, ROUNDS = 130, APART = 14, NEAR = 14;
+/**
+ * After this share of the rounds the way is found. From then on, staying even counts only this much, meeting triangles
+ * count this many times as much, and so does every gap wider than this.
+ */
+const LATE = 0.7, CLOSE = 0.5, HARD = 5, WIDE = 8, GAP = 0.0172;
+/** How much the small pieces count for the pace, and how many moments to hand out for each one worked out here. */
+const PIECES = 0.03, FINE = 2;
 
 function swell(M) {
   const { P, T: tri, edges } = M;
@@ -93,6 +100,7 @@ function swell(M) {
       ...(goal.apart ?? []).map(([i, j, t]) => 4 * bite(q[i], q[j], ...tri[t].v.map((n) => q[n]))),
       ...(goal.facing ?? []).flatMap((m, t) => { const n = normal(...tri[t].v.map((i) => q[i])); return n.map((w, i) => FACE * (w - m[i])); }),
       goal.push * (goal.volume - volume({ q, g })),
+      ...(goal.like ?? []).map((a, i) => LIKE * (x[i] - a)),
       ...(goal.near ? Array.from(x, (v, i) => goal.pull * (i < ANGLES ? 0.15 : 1) * (v - goal.near[i])) : []),
     ];
   };
@@ -103,6 +111,13 @@ function swell(M) {
   const pairs = edges.flatMap(({ e: [i, j] }) => tri.flatMap(({ v }, t) => (v.includes(i) || v.includes(j) ? [] : [[i, j, t]])));
   const clashes = (x) => { const { q } = whole(x); return pairs.filter(([i, j, t]) => bite(q[i], q[j], ...tri[t].v.map((n) => q[n])) > 0.0004); };
   return { errors, clashes, normals, stretch, whole, volume: (x) => volume(whole(x)), flat, free };
+}
+/** The full body, as real ones look from the side: a round back, a steep front and a small tail. */
+const FULL = [58, 64, 24, 99].map((a) => (a * Math.PI) / 180);
+function filled(S, start) {
+  let full = start(FULL);
+  for (const push of [0.1, 0.3, 1]) full = fit(S.errors({ soft: 0.003, push, volume: 0.02, like: FULL }), full, 60);
+  return full;
 }
 /** Every moment from the flat packet to the full rabbit. */
 export function moments(M, steps, rounds = 14) {
@@ -126,9 +141,7 @@ export function moments(M, steps, rounds = 14) {
     });
     return Float64Array.from([...angles, ...S.free.map(([i, c]) => q.get(i)[c])]);
   };
-  const FULL = [50, 86, 29, 107].map((a) => (a * Math.PI) / 180);
-  let full = tucked(FULL);
-  for (const push of [0.1, 0.3, 1]) full = fit(S.errors({ soft: 0.003, push, volume: 0.012 }), full, 60);
+  const full = filled(S, tucked);
   const mix = (a, b) => Float64Array.from(a, (v, i) => (v + b[i]) / 2);
   // Start with a few moments on the way there. Let each lean towards its neighbours until the paper hardly stretches, then
   // put new ones in between.
@@ -250,39 +263,28 @@ export function hinges({ P, T: tri, edges }, { S, at }) {
   // Then the angles find their own way: as even as they can be, with the smallest gaps, and nothing running through anything.
   const lists = path.map(() => new Set());
   for (let r = 0; r < ROUNDS; r++) for (let k = path.length - 1; k > 0; k--) {
+    // Once the way is found, close what gaps are left.
+    const late = r >= ROUNDS * LATE, even = late ? EVEN * CLOSE : EVEN;
     const next = path[k + 1] ?? path[k], near = path[k].map((_, i) => (k + 1 < path.length ? (path[k - 1][i] + next[i]) / 2 : path[k][i]));
     // Half way to its neighbours counts as well, since the paper moves evenly from one moment to the next.
-    const half = (z) => [path[k - 1], path[k + 1]].filter(Boolean).map((w) => z.map((v, i) => (v + w[i]) / 2));
+    const half = (z) => [path[k - 1], path[k + 1]].filter(Boolean).flatMap((w) => (late ? [0.25, 0.5] : [0.5]).map((f) => z.map((v, i) => v + f * (w[i] - v))));
     for (const z of [path[k], ...half(path[k])]) { const { q } = gaps(z); pairs.forEach((c, n) => { if (through(q, c) > 0.0002) [k - 1, k, k + 1].forEach((m) => lists[m]?.add(n)); }); }
     const mine = [...lists[k]].map((n) => pairs[n]);
     path[k] = fit((z) => {
-      const g = gaps(z), clear = (q) => mine.map((c) => c[4] * through(q, c));
-      return [...g.out, ...clear(g.q), ...(mine.length ? half(z).flatMap((w) => clear(gaps(w).q)) : []), ...Array.from(z, (v, i) => EVEN * (v - near[i]))];
+      const g = gaps(z), way = mine.length || late ? half(z).map(gaps) : [];
+      const clear = ({ q }) => mine.map((c) => (late ? HARD : 1) * c[4] * through(q, c));
+      const wide = ({ out }) => (late ? out.flatMap((_, i) => (i % 3 ? [] : [WIDE * Math.max(0, Math.hypot(...out.slice(i, i + 3)) - GAP)])) : []);
+      return [...g.out, ...[g, ...way].flatMap((h) => [...clear(h), ...wide(h)]), ...Array.from(z, (v, i) => even * (v - near[i]))];
     }, path[k], 4);
   }
-  // The same way again, at an even pace for the whole body, however much its small pieces move on the way. Where the sides
-  // are squeezed so much that two small pieces touch, they pop through in a blink, as paper does.
-  const tight = path.map((z, k) => k > 0 && [0.1, 0.3, 0.5, 0.7, 0.9].some((f) => {
-    const { q } = gaps(z.map((v, i) => path[k - 1][i] + f * (v - path[k - 1][i])));
-    return pairs.some((c) => through(q, c) > 0.001);
-  }));
-  const long = path.map((z, k) => (k ? Math.hypot(...z.map((v, i) => (i < ANGLES ? 1 : PIECES) * (v - path[k - 1][i]))) * (tight[k] ? POP : 1) : 0));
+  // The same way again, at an even pace for the whole body, however much its small pieces move on the way.
+  const long = path.map((z, k) => (k ? Math.hypot(...z.map((v, i) => (i < ANGLES ? 1 : PIECES) * (v - path[k - 1][i]))) : 0));
   const gone = long.map(((s) => (v) => (s += v))(0));
-  path = path.map((z, n) => {
-    if (n === 0 || n === path.length - 1) return z;
-    const want = (gone.at(-1) * n) / (path.length - 1), k = gone.findIndex((v) => v >= want), t = (want - gone[k - 1]) / long[k];
+  const rows = FINE * (path.length - 1);
+  path = Array.from({ length: rows + 1 }, (_, n) => {
+    if (n === 0 || n === rows) return path.at(n && -1);
+    const want = (gone.at(-1) * n) / rows, k = gone.findIndex((v) => v >= want), t = (want - gone[k - 1]) / long[k];
     return path[k].map((v, i) => path[k - 1][i] + t * (v - path[k - 1][i]));
   });
-  const off = path.map((z) => Math.max(...gaps(z).out.map(Math.abs)));
-  const clash = path.map((z) => { const { q } = gaps(z); return pairs.filter((c) => through(q, c) > 0.0008).length; });
-  return { off, clash, angles: path.map((z) => Array.from(z.slice(0, ANGLES))), tree: tree.map((b, i) => ({ ...b, rises: centre(b.t), turns: path.map((x) => x[ANGLES + i]) })) };
-}
-if (process.argv[1].endsWith('swell.mjs')) {
-  const M = mesh(), { S, at } = moments(M, 32);
-  at.forEach((x, k) => console.log(k, 'clash', S.clashes(x).length, 'volume', S.volume(x).toFixed(5), 'stretch', S.stretch(x).toFixed(4), 'angles', Array.from(x.slice(0, 4), (a) => (a * 57.3).toFixed(0)).join(' '), 'jump', k ? Math.max(...x.slice(4).map((v, i) => Math.abs(v - at[k - 1][i + 4]))).toFixed(4) : ''));
-}
-if (process.argv[1].endsWith('swell.mjs')) {
-  const M = mesh(), H = hinges(M, moments(M, 32));
-  console.log('gaps', H.off.map((v) => v.toFixed(4)).join(' '));
-  console.log('most turn', Math.max(...H.tree.flatMap(({ turns }) => turns.map((v, k) => (k ? Math.abs(v - turns[k - 1]) * 57.3 : 0)))).toFixed(0));
+  return { angles: path.map((z) => Array.from(z.slice(0, ANGLES))), tree: tree.map((b, i) => ({ ...b, rises: centre(b.t), turns: path.map((x) => x[ANGLES + i]) })) };
 }
