@@ -2,10 +2,11 @@ import { Vector3, type Matrix4, type WebGLRenderer } from 'three';
 import { guideOf, type Guide } from '../fold/guide.ts';
 import { follow, type Motion } from '../fold/motion.ts';
 import type { Line, Model, Point } from '../fold/types.ts';
-import { fly, FLIGHT } from './flight.ts';
-import { Guides } from './guides.ts';
+import { LIVES } from './life.ts';
+import { Guides, hooks } from './guides.ts';
 import { Paper } from './paper.ts';
 import { Stage, type Frame } from './stage.ts';
+import { Water } from './water.ts';
 
 /** What to show. Everything on screen follows from this. */
 export interface Moment {
@@ -27,6 +28,11 @@ const SNAP = 0.14;
 /** Grips closer than this, in pixels, are taken together. */
 const TOGETHER = 16;
 
+/** How far down the camera comes for each finished model. A boat shows its side, a frog its back. */
+const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8, glide: 0.9, soar: 0.45, wag: 1, spin: 0, sail: 0.4, snap: 0.6, bounce: 0.6, crawl: 0.55, bloom: 0.6, swoop: 0.7 };
+/** Endings that are best seen from another side, and how far the camera goes round for them. 1 looks straight along the table. */
+const ROUND: Partial<Record<Model['ending'], number>> = { fly: 1, swoop: 3.4 };
+
 /** Shows any model at any moment. It only reads the step data. */
 export class View {
   readonly stage: Stage;
@@ -41,7 +47,12 @@ export class View {
   private readonly reach: Vector3[][];
   /** Which scene each step belongs to. Steps on the open sheet share one, so the camera holds still. */
   private readonly scene: number[];
-  private readonly square: (0 | 1)[];
+  private readonly square: number[];
+  /** Scenes where the model stands up, seen from lower down. */
+  private readonly low: number[];
+  private readonly life: (typeof LIVES)[Model['ending']];
+  private readonly water?: Water;
+  private readonly span: number;
   private readonly home: Vector3;
   private frames = new Map<number, Frame>();
   private framed = -1;
@@ -49,15 +60,16 @@ export class View {
   constructor(renderer: WebGLRenderer, model: Model) {
     this.renderer = renderer;
     this.stage = new Stage(renderer);
-    this.paper = new Paper(model.paper);
+    this.paper = new Paper(model);
     this.motions = follow(model);
+    this.life = LIVES[model.ending];
     this.guides = this.motions.map((m, i) => guideOf(model.steps[i], m));
     this.creases = [[]];
     for (const { creases } of this.motions) this.creases.push([...this.creases.at(-1)!, ...creases]);
 
     const corners = (m: Motion, times: number[]) => times.flatMap((t) => everywhere(m, m.pose(t)));
     const all = [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1];
-    this.reach = this.motions.map((m) => corners(m, all));
+    this.reach = this.motions.map((m, i) => [...corners(m, all), ...hooks(this.guides[i]).flat()]);
     this.scene = this.motions.map((_, i) => i);
     this.motions.forEach((m, i) => {
       if (i === 0 || m.end.length > 1 || this.motions[i - 1].end.length > 1) return;
@@ -67,12 +79,26 @@ export class View {
     const done = corners(this.motions.at(-1)!, [1]);
     const mean = (k: 'x' | 'y') => (Math.min(...done.map((p) => p[k])) + Math.max(...done.map((p) => p[k]))) / 2;
     this.home = new Vector3(mean('x'), mean('y'), 0);
-    // Leave room for the whole flight.
+    this.span = (Math.max(...done.map((p) => p.x)) - Math.min(...done.map((p) => p.x)));
+    // Leave room for the whole flight, but let a plane leave the screen.
     const last = this.motions.length - 1;
-    this.reach.push(Array.from({ length: 60 }, (_, i) =>
-      everywhere(this.motions[last], this.places(last, 1, (i / 60) * FLIGHT))).flat());
-    this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0) as 0 | 1), 1];
+    this.reach.push(Array.from({ length: 60 }, (_, i) => (i / 60) * this.life.long)
+      .filter((s) => !this.life.at(s, this.home).away)
+      .flatMap((s) => everywhere(this.motions[last], this.places(last, 1, s))));
+    this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0)), ROUND[model.ending] ?? 0];
+    if (model.ending === 'swoop') this.square[last] = this.square[last + 1];
+    this.low = [...model.steps.map(() => 0), LOW[model.ending]];
+    this.low[last] = this.low[last + 1];
     this.stage.scene.add(this.paper.group, this.drawing.group);
+    if (model.ending === 'float' || model.ending === 'glide') {
+      this.water = new Water();
+      this.stage.scene.add(this.water.group);
+    }
+  }
+
+  /** Free what the graphics chip holds for this model. */
+  dispose(): void {
+    this.stage.dispose();
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
@@ -90,6 +116,7 @@ export class View {
     const arrived = this.stage.look(goal, jump ? undefined : passed);
     const places = this.places(step, t, alive);
     this.paper.draw(motion.outlines, places, this.creases[t >= motion.closedAt ? step + 1 : step], motion.curled);
+    this.water?.draw(this.home, this.span, alive, alive === undefined ? undefined : this.home.clone().applyMatrix4(this.life.at(alive, this.home).place));
     const grips = guide > 0 ? this.guides[step].grips.map((g) => place(places[g.piece], g.at)) : [];
     this.drawing.draw(this.guides[step], grips, this.stage.camera.position, this.stage.pixel, guide);
     this.renderer.render(this.stage.scene, this.stage.camera);
@@ -148,16 +175,16 @@ export class View {
     return this.motions[step].outlines.some((o, i) => this.covers(o, places[i], x, y));
   }
 
-  /** How hard the wings are beating, for sound, and which way they swing. */
-  wings(alive: number): { swing: number; effort: number } {
-    return fly(alive, this.home);
+  /** How long the finished model stays lively, in seconds. */
+  get lively(): number {
+    return this.life.long;
   }
 
   private places(step: number, t: number, alive?: number): Matrix4[] {
     const motion = this.motions[step];
-    if (alive === undefined || !motion.flap) return motion.pose(t);
-    const { swing, place: at } = fly(alive, this.home);
-    return motion.flap(swing).map((m) => m.premultiply(at));
+    if (alive === undefined) return motion.pose(t);
+    const { swing, shape = 1, place: at } = this.life.at(alive, this.home);
+    return (motion.flap?.(swing) ?? motion.pose(shape)).map((m) => m.premultiply(at));
   }
 
   private covers(outline: Point[], at: Matrix4, x: number, y: number): boolean {
@@ -175,7 +202,7 @@ export class View {
       this.frames.clear();
     }
     let frame = this.frames.get(scene);
-    if (!frame) this.frames.set(scene, (frame = this.stage.frame(this.reach[scene], this.square[scene])));
+    if (!frame) this.frames.set(scene, (frame = this.stage.frame(this.reach[scene], this.square[scene], this.low[scene])));
     return frame;
   }
 }

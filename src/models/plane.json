@@ -1,0 +1,145 @@
+{
+  "name": "Paper plane",
+  "level": "Easy",
+  "credit": "Traditional",
+  "paper": { "up": "#fbf7ee", "down": "#5f9bd1" },
+  "width": 0.7071067811865476,
+  "intro": "Lay a sheet of printer paper upright in front of you. If one side is coloured, put it face down.",
+  "finish": "Ready for take-off. You made a paper plane.",
+  "tap": "Tap it to let it fly.",
+  "ending": "sail",
+  "steps": [
+    {
+      "id": "middle",
+      "type": "crease",
+      "caption": "Bring the left edge over to the right. Press, then open it. That line is your guide.",
+      "folds": [
+        {
+          "line": [[0.3535533905932738, 0], [0.3535533905932738, 1]],
+          "moving": [0.1, 0.5],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "corners",
+      "type": "fold",
+      "caption": "Fold the two far corners in to the middle line, like a roof.",
+      "folds": [
+        {
+          "line": [[0.3535533905932738, 1], [-0.4949747468305831, 0.15147186257614298]],
+          "moving": [0.013553390593273762, 0.99],
+          "fold": "valley"
+        },
+        {
+          "line": [[0.3535533905932738, 1], [1.2020815280171306, 0.15147186257614298]],
+          "moving": [0.6935533905932738, 0.99],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "slants",
+      "type": "fold",
+      "caption": "Fold the two slanted edges in to the middle line. The nose gets sharp.",
+      "folds": [
+        {
+          "line": [[0.3535533905932738, 1], [-0.10566672824483392, -0.10865543901354413]],
+          "moving": [0.0535533905932738, 0.68],
+          "fold": "valley"
+        },
+        {
+          "line": [[0.3535533905932738, 1], [0.8127735094313815, -0.10865543901354413]],
+          "moving": [0.6535533905932738, 0.68],
+          "fold": "valley"
+        }
+      ]
+    },
+    {
+      "id": "half",
+      "type": "fold",
+      "caption": "Close it like a book, left side over to the right. Press well.",
+      "folds": [
+        {
+          "line": [[0.3535533905932738, 0], [0.3535533905932738, 1]],
+          "moving": [0.1, 0.1],
+          "fold": "valley",
+          "name": "near"
+        }
+      ]
+    },
+    {
+      "id": "wing",
+      "type": "fold",
+      "caption": "Take just the top layer. Bring its slanted edge over to the long folded edge. That is one wing.",
+      "folds": [
+        {
+          "line": [[0.3535533905932738, 1], [0.5876617770126277, -0.17694233648387647]],
+          "moving": [0.6535533905932738, 0.1],
+          "fold": "valley",
+          "only": ["near"],
+          "name": "near wing"
+        }
+      ]
+    },
+    { "id": "over", "type": "turn", "caption": "Turn it over.", "axis": [[0.5, 0], [0.5, 1]] },
+    {
+      "id": "wing-two",
+      "type": "fold",
+      "caption": "Fold the other wing over to match.",
+      "folds": [
+        {
+          "line": [[0.6464466094067263, 1], [0.4123382229873724, -0.17694233648387647]],
+          "moving": [0.3464466094067263, 0.1],
+          "fold": "valley",
+          "not": ["near"],
+          "name": "far wing"
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "arrow": "open",
+      "level": [7.5, 7.5],
+      "caption": "Hold it underneath and lift both wings until they are level. Point it where you like.",
+      "type": "form",
+      "bodies": [
+        {
+          "id": "left side",
+          "line": [[0.646446609407, 0], [0.646446609407, 1]],
+          "rises": [0.596446609407, 0.1],
+          "turn": 84,
+          "takes": [[0.287249268133, 0.333333333333], [0.117851130198, 0.705772189212], [0.117851130198, 0.976557952694], [0.117851130198, 0.803403262149]]
+        },
+        {
+          "id": "right side",
+          "line": [[0.646446609407, 0], [0.646446609407, 1]],
+          "rises": [0.596446609407, 0.1],
+          "turn": 96,
+          "takes": [[0.419857513053, 0.333333333333], [0.589255650989, 0.705772189212], [0.589255650989, 0.976557952694], [0.589255650989, 0.803403262149]]
+        },
+        {
+          "id": "left wing",
+          "on": "left side",
+          "line": [[0.646446609407, 1], [0.412338222987, -0.176942336484]],
+          "rises": [0.746446609407, 0.02],
+          "turn": -91,
+          "flap": -3,
+          "at": 3.5,
+          "takes": [[0.127048603452, 0.286611652352], [0.117851130198, 0.539105522545], [0.117851130198, 0.927742416225], [0.117851130198, 0.872438855878]]
+        },
+        {
+          "id": "right wing",
+          "on": "right side",
+          "line": [[0.646446609407, 1], [0.412338222987, -0.176942336484]],
+          "rises": [0.746446609407, 0.02],
+          "turn": 91,
+          "flap": 3,
+          "at": 11.5,
+          "takes": [[0.580058177735, 0.286611652352], [0.589255650989, 0.539105522545], [0.589255650989, 0.927742416225], [0.589255650989, 0.872438855878]]
+        }
+      ],
+      "grips": [[0.683553390593, 0.03]]
+    }
+  ]
+}

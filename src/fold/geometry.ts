@@ -1,6 +1,15 @@
 import type { Line, Point } from './types.ts';
 
-export const SHEET: Point[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+/** The open sheet, `width` across and 1 from bottom to top. */
+export const sheet = (width = 1): Point[] => [[0, 0], [width, 0], [width, 1], [0, 1]];
+
+/** Two sheets share the space of one, so each is this wide. The first is on the left. */
+export const PAIR = 0.48;
+export const pair = (): [Point[], Point[]] => [0, 1 - PAIR].map((x) => [[x, 0], [x + PAIR, 0], [x + PAIR, PAIR], [x, PAIR]]) as [Point[], Point[]];
+
+/** Every open sheet of a model. */
+export const sheets = ({ width, second }: { width?: number; second?: unknown }): Point[][] => (second ? pair() : [sheet(width)]);
+
 const TINY = 1e-9;
 
 /** Above zero when p is to the left of the line, below when it is to the right. */

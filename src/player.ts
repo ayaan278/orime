@@ -1,7 +1,7 @@
 import type { Step } from './fold/types.ts';
 
 const DURATION: Record<Step['type'], number> = {
-  crease: 2900, fold: 2100, collapse: 3400, turn: 2300, pose: 2900,
+  crease: 2900, fold: 2100, collapse: 3400, form: 3200, turn: 2300, place: 2500, pose: 2900,
 };
 const BACK_SPEED = 1.6;
 const REWIND_SPEED = 7;
@@ -11,7 +11,7 @@ const STILL_TIME = 1000;
 /** Let go past this share of the way and the fold finishes itself. Before it, the paper springs back. */
 const HALFWAY = 0.5;
 
-export type Moment = 'lift' | 'press' | 'turn' | 'finish';
+export type Moment = 'press' | 'finish';
 
 type Mode =
   | { is: 'waiting' }
@@ -38,13 +38,14 @@ export class Player {
   /** When each step's fold is fully closed. */
   private readonly closedAt: number[];
   private readonly reduced: () => boolean;
-  private readonly tell: (moment: Moment, step: Step) => void;
+  private readonly tell: (moment: Moment) => void;
 
-  constructor(steps: Step[], closedAt: number[], reduced: () => boolean, tell: (moment: Moment, step: Step) => void = () => {}) {
+  constructor(steps: Step[], closedAt: number[], reduced: () => boolean, tell: (moment: Moment) => void = () => {}, screen = 0) {
     this.steps = steps;
     this.closedAt = closedAt;
     this.reduced = reduced;
     this.tell = tell;
+    this.screen = screen;
   }
 
   /** The step the paper is in. */
@@ -126,7 +127,6 @@ export class Player {
   grab(): boolean {
     if (this.screen === 0 || this.finished || this.mode.is === 'pausing' || this.mode.is === 'stills') return false;
     if (this.t >= this.closedAt[this.step]) return false;
-    if (this.t === 0) this.tell('lift', this.steps[this.step]);
     this.mode = { is: 'held', goal: this.t };
     return true;
   }
@@ -194,18 +194,13 @@ export class Player {
       this.reach(moments[0] ?? 1);
       return;
     }
-    if (this.t === 0) this.tell('lift', this.steps[this.step]);
     this.go({ is: 'folding' }, now);
   }
 
   private reach(t: number): void {
     const step = this.steps[this.step];
-    const crossed = (at: number) => this.t < at && t >= at;
-    if (step.type === 'turn') {
-      if (crossed(0.3)) this.tell('turn', step);
-    } else if (step.type !== 'pose' && crossed(this.closedAt[this.step])) {
-      this.tell('press', step);
-    }
+    const closed = this.closedAt[this.step];
+    if (step.type !== 'turn' && step.type !== 'place' && step.type !== 'pose' && this.t < closed && t >= closed) this.tell('press');
     this.t = t;
   }
 
@@ -218,6 +213,6 @@ export class Player {
     this.screen = screen;
     this.mode = { is: 'waiting' };
     this.t = this.finished ? 1 : 0;
-    if (this.finished) this.tell('finish', this.steps[this.step]);
+    if (this.finished) this.tell('finish');
   }
 }

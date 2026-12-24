@@ -99,7 +99,7 @@ export class Guides {
 
 /** Where the arrows go. Each follows the path the paper itself will take, kept a little lower. */
 function arrowPaths(guide: Guide, eye: Vector3, pixel: number): Vector3[][] {
-  const { arrow, grips, lines } = guide;
+  const { arrow, grips } = guide;
   switch (arrow) {
     case 'over': {
       // When everything heads for one point, stop short, so the arrows don't pile up there.
@@ -107,9 +107,10 @@ function arrowPaths(guide: Guide, eye: Vector3, pixel: number): Vector3[][] {
       // Where four arrows meet, each stops well short, so their heads stay apart.
       return grips.map((g) => trim(flatter(g, eye), 24 * pixel, meeting && guide.lines.length > 2 ? 0.3 * g.path[0].distanceTo(g.path.at(-1)!) : 10 * pixel));
     }
+    case 'inside': return grips.map((g) => trim(arc(g), 24 * pixel, 8 * pixel));
     case 'open-again': return grips.map((g) => trim(flatter(g, eye), 24 * pixel, (grips.length > 2 ? 24 : grips.length > 1 ? 14 : 8) * pixel));
     case 'open': return grips.map((g) => trim(g.path, 24 * pixel, 4 * pixel));
-    case 'behind': return grips.map((g) => hook(g, lines[0]));
+    case 'behind': return hooks(guide);
     case 'turn': return grips.map((g) => loop(g, guide));
   }
 }
@@ -126,19 +127,40 @@ function flatter({ path }: Grip, eye: Vector3): Vector3[] {
     .addScaledVector(aside, 0.13 * Math.sin((Math.PI * i) / (path.length - 1))));
 }
 
+/** A low bow from where a point is to where it will be. */
+function arc({ path }: Grip): Vector3[] {
+  const from = path[0], to = path.at(-1)!;
+  const high = 0.35 * from.distanceTo(to);
+  return path.map((_, i) => {
+    const u = i / (path.length - 1);
+    return from.clone().lerp(to, u).add(new Vector3(0, 0, high * Math.sin(Math.PI * u)));
+  });
+}
+
+/** Arrows that go round behind the model. They reach past the paper, so the view has to leave room for them. */
+export function hooks({ arrow, grips, lines, centre }: Guide): Vector3[][] {
+  return arrow === 'behind' ? grips.map((g, i) => hook(g, lines[i] ?? lines[0], centre)) : [];
+}
+
 /** Round the outer edge and away behind. It stops where the paper would hide it. */
-function hook({ path }: Grip, [a, b]: [Vector3, Vector3]): Vector3[] {
+function hook({ path }: Grip, [a, b]: [Vector3, Vector3], centre: Vector3): Vector3[] {
   const edge = path[0];
   const line = b.clone().sub(a).normalize();
   const out = edge.clone().sub(a);
-  out.addScaledVector(line, -out.dot(line)).setZ(0).normalize();
+  out.addScaledVector(line, -out.dot(line)).setZ(0);
+  // A small flap gets a small arrow, and it always runs along the model, not off it.
+  let size = Math.min(1, Math.max(0.35, out.length() / 0.25));
+  out.normalize();
+  // One that comes towards the viewer looks longer than it is.
+  if (out.y < -0.5) size *= 0.6;
+  if (centre.clone().sub(edge).dot(line) < -0.01) line.negate();
   return Array.from({ length: 33 }, (_, i) => {
     const u = i / 32;
     const angle = Math.PI * (0.95 - 1.08 * u);
     return edge.clone()
-      .addScaledVector(out, 0.03 + 0.13 * Math.cos(angle))
-      .addScaledVector(line, 0.07 + 0.24 * u)
-      .setZ(edge.z + 0.02 + 0.13 * Math.sin(angle));
+      .addScaledVector(out, size * (0.03 + 0.13 * Math.cos(angle)))
+      .addScaledVector(line, size * (0.07 + 0.24 * u))
+      .setZ(edge.z + size * (0.02 + 0.13 * Math.sin(angle)));
   });
 }
 

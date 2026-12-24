@@ -1,6 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, SRGBColorSpace } from 'three';
-import { SHEET } from '../fold/geometry.ts';
-import type { Line } from '../fold/types.ts';
+import { sheets } from '../fold/geometry.ts';
+import type { Line, Model } from '../fold/types.ts';
 
 const SIZE = 1024;
 
@@ -15,9 +15,9 @@ export class Grain {
   private readonly data: Uint8Array<ArrayBuffer>;
   private marked: Line[] = [];
 
-  constructor() {
+  constructor(model: Pick<Model, 'width' | 'second'>) {
     this.plain = plainPaper();
-    SHEET.forEach((corner, i) => mark(this.plain, [corner, SHEET[(i + 1) % 4]], 0.24, 2.2));
+    for (const corners of sheets(model)) corners.forEach((corner, i) => mark(this.plain, [corner, corners[(i + 1) % 4]], 0.24, 2.2));
     this.data = new Uint8Array(this.plain);
     this.texture = new DataTexture(this.data, SIZE, SIZE, RGBAFormat);
     this.texture.colorSpace = SRGBColorSpace;
