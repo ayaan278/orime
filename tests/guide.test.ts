@@ -4,11 +4,11 @@ import { Vector3 } from 'three';
 import { side } from '../src/fold/geometry.ts';
 import { guideOf } from '../src/fold/guide.ts';
 import { follow } from '../src/fold/motion.ts';
-import { models } from '../src/models/index.ts';
+import { hidden, models } from '../src/models/index.ts';
 
 const flat = (v: Vector3) => [v.x, v.y].map((n) => Math.round(n * 1000) / 1000);
 
-for (const [id, model] of Object.entries(models)) {
+for (const [id, model] of Object.entries({ ...models, ...hidden })) {
   const motions = follow(model);
   model.steps.forEach((step, n) => {
     const guide = guideOf(step, motions[n]);

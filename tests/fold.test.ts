@@ -4,13 +4,13 @@ import { Matrix4, Vector3 } from 'three';
 import { area, overlap, seams, sheets, side } from '../src/fold/geometry.ts';
 import { follow, onTable, type Motion } from '../src/fold/motion.ts';
 import type { Model, Point } from '../src/fold/types.ts';
-import { models } from '../src/models/index.ts';
+import { hidden, models } from '../src/models/index.ts';
 
 const motions = follow(models.butterfly);
 const times = Array.from({ length: 101 }, (_, i) => i / 100);
 const at = (m: Matrix4, p: Point) => new Vector3(p[0], p[1], 0).applyMatrix4(m);
 
-for (const [id, model] of Object.entries(models)) check(id, model, follow(model));
+for (const [id, model] of Object.entries({ ...models, ...hidden })) check(id, model, follow(model));
 
 function check(id: string, model: Model, motions: Motion[]): void {
   model.steps.forEach((step, n) => {
@@ -92,7 +92,7 @@ function check(id: string, model: Model, motions: Motion[]): void {
   });
 }
 
-for (const [id, model] of Object.entries(models)) {
+for (const [id, model] of Object.entries({ ...models, ...hidden })) {
   if (!['fly', 'flap', 'soar', 'wag', 'sail', 'snap'].includes(model.ending)) continue;
   test(`${id}: what beats or wags can go all the way without tearing, touching or leaving the table`, () => {
     const last = follow(model).at(-1)!;

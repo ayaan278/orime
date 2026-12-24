@@ -2,7 +2,7 @@
 
 Pick up a sheet. Make something.
 
-A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of twelve traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
+A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of eleven traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
 
 | Model | Level | Steps | When you tap it |
 |---|---|---|---|
@@ -12,14 +12,15 @@ A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of 
 | [Swan](docs/pictures/swan.png) | Easy | 10 | It swims once around |
 | [Boat](docs/pictures/boat.png) | Easy | 14 | It rocks on the water |
 | [Ninja star](docs/pictures/star.png) | Medium | 11, from two sheets | It spins away and comes back |
-| [Water bomb](docs/pictures/bomb.png) | Medium | 15 | It is tossed up, tumbles and bounces |
 | [Dove](docs/pictures/dove.png) | Medium | 11 | It flies once around |
 | [Duck](docs/pictures/duck.png) | Medium | 12 | It waddles once around |
 | [Jumping frog](docs/pictures/frog.png) | Medium | 16 | It jumps away, and comes home |
 | [Butterfly](docs/pictures/butterfly.png) | Medium | 18 | It flies |
 | [Crane](docs/pictures/crane.png) | Hard | 21 | It beats its wings |
 
-![The twelve finished models](docs/pictures/models.png)
+![The eleven finished models](docs/pictures/models.png)
+
+A twelfth model, the water bomb, is finished but hidden for now. `src/models/index.ts` says how to bring it back.
 
 ## Run it
 

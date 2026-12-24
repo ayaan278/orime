@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 5, 24 December 2026. There are now twelve models and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 5, 24 December 2026. There are now eleven models, one more that is hidden, and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -106,7 +106,7 @@ Sources: the star from [origami.me](https://origami.me/ninja-star/), the swan fr
 
 ## Milestone 4: paper plane, fortune teller and water bomb
 
-Ayaan asked for these three on 24 December, as the famous ones that were still missing.
+Ayaan asked for these three on 24 December, as the famous ones that were still missing. Later that day he asked to hide the water bomb for now. Its code, steps and tests are all still here, and `src/models/index.ts` says how to bring it back.
 
 | Model | Level | Steps | Sheet | Hardest step | Comes alive |
 |---|---|---|---|---|---|
@@ -158,7 +158,7 @@ Search and collections, user designs, 3D editor, accounts, payments, app stores
 5. ~~Test on a phone~~ It drags smoothly on an iPhone in the browser.
 6. ~~Add a boat, a duck, a frog and a crane, with a screen to choose~~ Done, on screen only. None of their captions has been tried on real paper.
 7. ~~Add a ninja star, a swan, a fox and a dove~~ Done, on screen only.
-8. ~~Add a paper plane, a fortune teller and a water bomb~~ Done, on screen only.
+8. ~~Add a paper plane, a fortune teller and a water bomb~~ Done, on screen only. The water bomb is hidden for now.
 9. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
 
 ## What changed from version 1

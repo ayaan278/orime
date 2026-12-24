@@ -12,5 +12,11 @@ import plane from './plane.json' with { type: 'json' };
 import star from './star.json' with { type: 'json' };
 import swan from './swan.json' with { type: 'json' };
 
-/** Every model there is, from easy to hard, by the name used in saved places and tests. */
-export const models = { plane, fortune, fox, swan, boat, star, bomb, dove, duck, frog, butterfly, crane } as unknown as Record<string, Model>;
+/** Every model in the app, from easy to hard, by the name used in saved places and tests. */
+export const models = { plane, fortune, fox, swan, boat, star, dove, duck, frog, butterfly, crane } as unknown as Record<string, Model>;
+
+/**
+ * Models that are finished but not shown. The app never loads them, and the tests still check them. To bring the water
+ * bomb back, move it to the list above, between the star and the dove.
+ */
+export const hidden = { bomb } as unknown as Record<string, Model>;
