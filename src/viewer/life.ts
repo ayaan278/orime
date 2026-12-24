@@ -324,6 +324,17 @@ function crawl(seconds: number, home: Vector3): Living {
   return { swing: -TREADS[n].side * lift, place: place.multiply(back(home)) };
 }
 
+const BLOOM = 6.5;
+
+/** The flower closes to a bud, waits a moment, and opens again. */
+function bloom(seconds: number): Living {
+  const s = Math.min(BLOOM, Math.max(0, seconds));
+  const shut = smooth(s / 1.9) * (1 - smooth((s - 2.3) / 2.4));
+  // It opens a little too wide at first, and settles.
+  const wide = smooth((s - 4) / 0.8) * (1 - smooth((s - 4.8) / 1.7));
+  return { swing: 0.75 * wide * (1 - shut) - shut, place: new Matrix4() };
+}
+
 /** How each kind of model comes alive, and for how many seconds. */
 export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, home: Vector3): Living }> = {
   fly: { long: FLIGHT, at: fly },
@@ -339,4 +350,5 @@ export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, 
   snap: { long: SNAPS * SNAP, at: snap },
   bounce: { long: flights.reduce((a, b) => a + b, 0), at: bounce },
   crawl: { long: TREADS.length * PACE, at: crawl },
+  bloom: { long: BLOOM, at: bloom },
 };

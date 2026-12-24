@@ -58,8 +58,8 @@ export interface Body {
    */
   turn?: number | number[];
   lead?: number;
-  /** The height in the pile that it turns around, if that isn't the step's own `level`. */
-  at?: number;
+  /** The height in the pile that it turns around, if that isn't the step's own `level`. Two numbers are before and after. */
+  at?: number | [number, number];
   /**
    * How far it swings when the finished model comes alive, in degrees. A list is read from one end of the swing to the
    * other, with nothing in the middle.
@@ -172,6 +172,6 @@ export interface Model {
   /** What a tap does then, in a few words. */
   tap: string;
   /** How the finished model comes alive. */
-  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle' | 'glide' | 'soar' | 'wag' | 'spin' | 'sail' | 'snap' | 'bounce' | 'crawl';
+  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle' | 'glide' | 'soar' | 'wag' | 'spin' | 'sail' | 'snap' | 'bounce' | 'crawl' | 'bloom';
   steps: Step[];
 }

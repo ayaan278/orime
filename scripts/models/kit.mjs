@@ -1,7 +1,7 @@
 // A small kit for writing models. Folds are described on the model as it lies, and the app's own code follows them.
 import { Matrix4, Vector3 } from 'three';
 import { follow, blank, bent } from '../../src/fold/motion.ts';
-import { side, split, area } from '../../src/fold/geometry.ts';
+import { side, split, area, seams } from '../../src/fold/geometry.ts';
 import fs from 'fs';
 export const r = (v, n = 12) => +v.toFixed(n);
 export const rp = (p) => p.map((v) => r(v));
@@ -48,7 +48,8 @@ export class Kit {
     });
   }
   // build a form; bodies carry pick:predicate
-  form({ cuts = [], bends = [], bodies, grips = [], ...s }) {
+  // With `joined`, every fold turns around the paper it joins: halfway between its two layers, before and after.
+  form({ cuts = [], bends = [], bodies, grips = [], joined = false, ...s }) {
     bends = bends.map((l) => l.map(rp));
     const ps = this.pieces(cuts, bends);
     const got = bodies.map(() => []);
@@ -75,6 +76,7 @@ export class Kit {
       if (!c) throw Error(s.id + ' no grip at ' + g.at);
       return rp(P(c.place.clone().invert(), g.at));
     });
+    if (joined) this.join({ ...s, type: 'form', cuts, bends, bodies: B, grips: G }, B);
     return this.add({
       ...s,
       type: 'form',
@@ -83,6 +85,23 @@ export class Kit {
       bodies: B,
       grips: G,
     });
+  }
+  join(step, bodies) {
+    const before = this.pieces(step.cuts, step.bends);
+    this.steps.push(step);
+    const after = this.state();
+    this.steps.pop();
+    const on = after.map((p) => p.names.at(-1));
+    const all = seams(before.map((p) => p.outline));
+    for (const b of bodies) {
+      if (!b.line || b.at !== undefined) continue;
+      const long = Math.hypot(b.line[1][0] - b.line[0][0], b.line[1][1] - b.line[0][1]);
+      const mine = all.filter(({ a, b: z, edge }) => (on[a] === b.id) !== (on[z] === b.id) && (!b.on || on[a] === b.on || on[z] === b.on)
+        && edge.every((q) => Math.abs(side(b.line, P(before[a].place, q))) / long < 1e-6));
+      if (!mine.length) { console.log('WARN', step.id, b.id, 'joins nothing on its line'); continue; }
+      const mean = (l) => r(l.reduce((x, y) => x + y) / l.length, 3);
+      b.at = [before, after].map((ps) => mean(mine.flatMap(({ a, b: z }) => [ps[a].layer, ps[z].layer])));
+    }
   }
   dump(t = '') {
     console.log('--', t);

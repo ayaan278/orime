@@ -388,20 +388,38 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0], settl
     if (!taken.has(`${b.id} ${i}`)) throw new Error(`"${b.id}" takes a point that lies on a fold: ${p}`);
   });
 
+  const hang = (b: Body, on: Matrix4 | undefined, angle: number, high: number, own = high) => {
+    const hung = on ? on.clone() : new Matrix4();
+    if (!b.line) return hung;
+    return hung.multiply(up(high)).multiply(around(b.line, Math.sign(side(b.line, b.rises!)) * angle)).multiply(up(-own));
+  };
+  // The height each body turns around, seen from what it hangs from, before and after. Where it ends up standing, only the
+  // line itself moves, and the paper keeps its distance from it.
+  const heights: { from: number; to: number; stands: boolean }[] = [];
+  const closed: Matrix4[] = [];
+  const level180 = (m?: Matrix4) => !m || Math.abs(Math.abs(m.elements[10]) - 1) < 1e-6;
+  for (const b of bodies) {
+    const on = b.on ? closed[at.get(b.on)!] : undefined;
+    const two = typeof b.at === 'object';
+    const stands = !level180(on) || Math.abs(Math.sin(turnAt(b, 1))) > 1e-6;
+    const first = ((two ? (b.at as number[])[0] : (b.at as number | undefined) ?? level[0]) - level[0]) * gap;
+    const last = !two ? first : stands ? ((b.at as number[])[1] - level[0]) * gap
+      : (((b.at as number[])[1] - level[1]) * gap - (on?.elements[14] ?? 0)) * Math.sign(on?.elements[10] ?? 1);
+    heights.push({ from: first, to: last, stands });
+    closed.push(hang(b, on, turnAt(b, 1), last, stands ? first : last));
+  }
+  // A fold that closes changes over as it turns. Anything else, as time goes by.
+  const share = (b: Body, p: number) => (Math.abs(Math.abs(turnAt(b, 1)) - Math.PI) < 1e-6 ? Math.abs(turnAt(b, p)) / Math.PI : p);
   const turned = (p: number, swing = 0) => {
     const done: Matrix4[] = [];
-    for (const b of bodies) {
-      const hung = b.on ? done[at.get(b.on)!].clone() : new Matrix4();
-      if (b.line) {
-        const high = ((b.at ?? level[0]) - level[0]) * gap;
-        const turn = around(b.line, Math.sign(side(b.line, b.rises!)) * (turnAt(b, p) + (swung(b, swing) * Math.PI) / 180));
-        hung.multiply(up(high)).multiply(turn).multiply(up(-high));
-      }
-      done.push(hung);
-    }
+    bodies.forEach((b, i) => {
+      const on = b.on ? done[at.get(b.on)!] : undefined;
+      const { from: first, to: last, stands } = heights[i];
+      const high = mix(first, last, share(b, p));
+      done.push(hang(b, on, turnAt(b, p) + (swung(b, swing) * Math.PI) / 180, high, stands ? first : high));
+    });
     return done;
   };
-  const closed = turned(1);
   // Which way each body faces at the end: 1 as it was, -1 turned over, 0 standing.
   const facing = closed.map((m) => (Math.abs(Math.abs(m.elements[10]) - 1) < 1e-6 ? Math.sign(m.elements[10]) : 0));
   const flat = pieces.every((_, i) => facing[body[i]] !== 0);
@@ -409,7 +427,8 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0], settl
   const layers = flat && settle ? settled(pieces, pile, pieces.map((piece, i) => closed[body[i]].clone().multiply(piece.place))) : pile;
   const end = pieces.map((piece, i) => ({
     ...piece,
-    place: closed[body[i]].clone().multiply(piece.place),
+    // Flat again, its height is its layer, and nothing else.
+    place: (flat ? up(-closed[body[i]].elements[14]) : new Matrix4()).multiply(closed[body[i]]).multiply(piece.place),
     layer: layers[i],
     names: [...piece.names, bodies[body[i]].id],
   }));
@@ -420,11 +439,11 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0], settl
   const place = (p: number, swing = 0) => {
     const places = turned(p, swing);
     // Layers change sides while their body stands on edge, not before.
-    const over = bodies.map((b) => (Math.abs(Math.abs(turnAt(b, 1)) - Math.PI) < 1e-6 ? Math.abs(turnAt(b, p)) / Math.PI : p));
+    const over = bodies.map((b) => share(b, p));
     const lifted = bodies.map((b) => (b.lift ? between(b.lift, p) : 0));
     return rest(pieces, pieces.map((piece, i) => {
       const first = piece.layer - level[0];
-      const last = flat ? (layers[i] - level[1]) * facing[body[i]] : first;
+      const last = flat ? (layers[i] - level[1] - closed[body[i]].elements[14] / gap) * facing[body[i]] : first;
       return up(mix(...level, p) * gap)
         .multiply(places[body[i]])
         .multiply(up((mix(first, last, over[body[i]]) + facing[body[i]] * lifted[body[i]]) * gap))
