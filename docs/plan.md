@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 7, 24 December 2026. There are now fifteen models, one more that is hidden, and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 8, 24 December 2026. There are now fifteen models, one more that is hidden, and a paper world where the finished ones live. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -18,7 +18,7 @@ Version 7, 24 December 2026. There are now fifteen models, one more that is hidd
 - Captions give each shape a picture to remember: a blanket, a book, cupboard doors, a wrapped sweet
 - Progress is a row of dots, one for each step, not a progress bar
 - Paper has a coloured front and pale back, and each model has its own colour
-- Plain background, soft shadow, subtle paper grain, one clean sans font
+- Plain background while folding, soft shadow, subtle paper grain, one clean sans font. Only the paper world has scenery, and all of it looks cut or folded from paper.
 - No sound. Several folding sounds were tried and none was good enough, so every sound is out.
 - Avoid cherry blossoms, brush fonts, badges, streaks and pop-ups
 - Always include Back, Next and Replay buttons, and support reduced motion
@@ -156,6 +156,37 @@ The lily has no known designer. The [Public Paperfolding History Project](https:
 
 There is no traditional dragon. The well-known simple one, also from the bird base, was [designed by Paul Hanson](https://origamiexpressions.com/a-traditional-origami-dragon), so it was left alone. Ours was worked out without their diagrams. It still shares its base, and the usual way to push up a neck, a head and a tail, with that one and with others such as [the one on Gathered](https://www.gathered.how/papercraft/origami/easy-origami-dragon-tutorial), which names no designer. The wrapped neck and the pleated wings are what set ours apart. Have a last look at how close they are before the app is sold. An old crab was left out because it needs cuts, and the uncut one is easy.
 
+## Milestone 7: the paper world
+
+On 24 December Ayaan put the iPhone install on hold to work on the website first, and asked for something about origami with more fun in it. This is the first of three ideas he said yes to. The other two come after it: a home page where one sheet folds itself as you scroll, and choosing your own paper.
+
+The site now opens on a small world made of paper. Fifteen flat sheets wait in it, and a corner of each lifts now and then. Tapping a sheet says what it is, and a second tap or the button starts folding it. When it is finished, "Take it home" brings it into the world, where it floats down to its place. It is still there on the next visit. Tapping it wakes it.
+
+| Where | Who | What they do |
+|---|---|---|
+| In the air | Paper plane, butterfly, dove, crane, dragon | Fly slow rounds, each with its own wing beat |
+| On the pond | Swan, boat | The swan swims rounds, the boat drifts and rocks |
+| On land | Fox, rabbit, duck, frog, turtle, lily | Rest, and now and then do what they do when tapped on the folding table |
+| Not animals | Fortune teller, ninja star | The fortune teller opens and closes by the water. The star turns on a stick, like a pinwheel |
+
+Decisions:
+
+- A tall screen gets its own places, closer together and deeper, so nobody is off the side of a phone. `tests/world.test.ts` checks that everyone stays on screen and nobody on the ground stands in another.
+- A model's paper is only worked out again when it bends. The rest of the time the whole model just moves. A waiting sheet needs only its first step, so an empty world opens quickly.
+- A phone that can't keep up gets fewer pixels, not fewer models.
+- Everything finished is remembered in the browser, on that device. Clearing the browser's data empties the world. Accounts and Firebase come later, if at all.
+- Every home has a real button over it, so the world works with keys and a screen reader. With reduced motion, nothing moves.
+- Each place has its own address, such as `#crane`, so the browser's Back button and reloading work.
+- Room for choosing paper: `src/saved.ts` keeps an entry for each finished model, and the paper's colours are already separate from its shape.
+
+Left from the review of the site, biggest first:
+
+1. Nothing says which paper to get, or how big, and there is no view for folding along in real paper.
+2. All fifteen models are downloaded at the start, about 280 KB in all. Loading each one when it is needed would cut that by more than a quarter.
+3. There is no picture or text for when someone shares a link. That needs the site's address first.
+
+Worth measuring once there is something to measure with: how many visitors start a first fold, how many finish it, the step where they stop, and how many come back to a world with someone in it.
+
 ## Technical rules
 
 - Store the model as JSON steps, separate from the viewer
@@ -195,7 +226,10 @@ Search and collections, user designs, 3D editor, accounts, payments, app stores
 8. ~~Add a paper plane, a fortune teller and a water bomb~~ Done, on screen only. The water bomb is hidden for now.
 9. ~~Add a turtle and a rabbit~~ Done, on screen only.
 10. ~~Add a lily and a dragon~~ Done, on screen only.
-11. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
+11. ~~Build the paper world~~ Done. How smooth it is on a phone is still to be seen.
+12. A home page that folds itself, and choosing your own paper.
+13. Put the site online, at its own address.
+14. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet. On hold while the website comes first.
 
 ## What changed from version 1
 

@@ -17,8 +17,8 @@ export class Paper {
   private outlines: Point[][] = [];
   private seams: Seam[] = [];
 
-  constructor(model: Pick<Model, 'paper' | 'second' | 'width'>) {
-    this.grain = new Grain(model);
+  constructor(model: Pick<Model, 'paper' | 'second' | 'width'>, grain?: number) {
+    this.grain = new Grain(model, grain);
     const colours = [model.paper, ...(model.second ? [model.second] : [])];
     const look = { map: this.grain.texture, roughness: 0.95 };
     this.faces = [

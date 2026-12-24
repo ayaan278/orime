@@ -5,7 +5,7 @@ import { View } from './viewer/view.ts';
 /** The size of a picture, in CSS pixels. */
 const PICTURE = { width: 150, height: 116 };
 
-/** The screen to choose a model on. It shows every model finished, with its name, its level and how long it is. */
+/** The list of all the models. It shows each one finished, with its name, its level and how long it is. */
 export class Picker {
   private readonly root: HTMLElement;
   private readonly buttons = new Map<string, HTMLButtonElement>();
@@ -49,8 +49,10 @@ export class Picker {
     }
   }
 
-  show(last?: string): void {
+  /** @param here tells which models live in the world already. */
+  show(here: (id: string) => boolean, last?: string): void {
     this.root.hidden = false;
+    for (const [id, button] of this.buttons) button.querySelector('small')!.className = here(id) ? 'here' : '';
     this.buttons.get(last ?? '')?.focus({ preventScroll: true });
   }
 

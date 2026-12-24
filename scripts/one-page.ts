@@ -9,6 +9,7 @@ let page = file('index.html').toString()
   .replace(/<link rel="stylesheet"[^>]*href="\.\/([^"]+)">/, (_, css: string) =>
     `<style>${file(css).toString().replace(/url\(\.?\/?([^)]+\.woff2)\)/g, (_, font: string) => `url(${data(`assets/${font.split('/').pop()}`, 'font/woff2')})`)}</style>`)
   .replace(/(<link rel="icon"[^>]*href=")\.\/([^"]+)"/, (_, start: string, icon: string) => `${start}${data(icon, 'image/svg+xml')}"`)
+  .replace(/(<img [^>]*src=")\.\/([^"]+\.svg)"/, (_, start: string, logo: string) => `${start}${data(logo, 'image/svg+xml')}"`)
   .replace(/\s*<script type="module"[^>]*src="\.\/([^"]+)"><\/script>/, (_, js: string) => {
     script = file(js).toString().replaceAll('</script', '<\\/script');
     return '';

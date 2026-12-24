@@ -6,7 +6,9 @@ import { models } from './models/index.ts';
 import { tap } from './phone.ts';
 import { Picker } from './picker.ts';
 import { Player, type Moment } from './player.ts';
+import { Saved } from './saved.ts';
 import { View, type Hold } from './viewer/view.ts';
+import { WorldScreen } from './world/screen.ts';
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -19,6 +21,10 @@ const back = find<HTMLButtonElement>('back');
 const replay = find<HTMLButtonElement>('replay');
 const next = find<HTMLButtonElement>('next');
 const all = find<HTMLButtonElement>('all');
+const nav = back.parentElement!;
+
+const NAME = document.title;
+const WORLD = 'world', MODELS = 'list';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -35,8 +41,9 @@ interface Table {
 function start(renderer: WebGLRenderer): void {
   /** The model being folded, if one is chosen. */
   let table: Table | undefined;
-  /** The screen each model was left on, to come back to. */
-  const left = new Map<string, number>();
+  const saved = new Saved();
+  /** What shows: the world, the list of all the models, or the name of the one being folded. */
+  let place = '';
 
   let now = performance.now();
   let waiting = false;
@@ -55,50 +62,89 @@ function start(renderer: WebGLRenderer): void {
       if (snapped !== table?.player.step) tap();
       snapped = -1;
     }
-    if (moment === 'finish') born = now;
+    if (moment === 'finish') {
+      born = now;
+      if (table && saved.fold(table.id)) world.welcome(table.id);
+    }
+  }
+
+  /** Go to a place, and tell the browser, so that its own Back button works too. */
+  function go(to: string): void {
+    if (to === place) return;
+    show(to);
+    if (location.hash.slice(1) !== to) location.hash = to;
+  }
+
+  function show(to: string): void {
+    const before = place;
+    if (table) shut(table);
+    if (world.open) world.hide();
+    picker.hide();
+    place = to;
+    now = performance.now();
+    document.body.className = to === WORLD ? 'world' : '';
+    canvas.hidden = to === MODELS;
+    words.hidden = !(to in models);
+    all.hidden = to === MODELS;
+    find('model').textContent = models[to]?.name ?? '';
+    document.title = models[to] ? `${models[to].name} - ${NAME}` : NAME;
+    if (to === WORLD) {
+      world.show();
+      fit();
+    } else if (to === MODELS) {
+      picker.show((id) => saved.has(id), before);
+      drawn ??= picker.draw(renderer, models);
+    } else open(to);
   }
 
   function open(id: string): void {
     const model = models[id];
     const view = new View(renderer, model);
-    const player = new Player(model.steps, view.motions.map((m) => m.closedAt), () => still.matches, felt, left.get(id));
+    const player = new Player(model.steps, view.motions.map((m) => m.closedAt), () => still.matches, felt, Math.min(model.steps.length, saved.left(id)));
     table = { id, model, view, player };
     screen = snapped = -1;
     shown = 0;
     now = asked = performance.now();
     hold = turning = undefined;
-    picker.hide();
-    canvas.hidden = words.hidden = all.hidden = false;
-    find('model').textContent = model.name;
     marks.replaceChildren(...model.steps.map(() => document.createElement('i')));
     label(table);
     fit();
     next.focus({ preventScroll: true });
   }
 
-  /** Back to all the models. */
-  function close(): void {
-    if (!table) return;
-    const { id, view, player } = table;
-    // A finished model starts from the blank sheet next time.
-    left.set(id, player.finished ? 0 : player.screen);
+  function shut({ view }: Table): void {
     table = undefined;
+    canvas.classList.remove('holding', 'ready');
     view.dispose();
-    canvas.hidden = words.hidden = all.hidden = true;
-    find('model').textContent = '';
-    picker.show(id);
   }
 
-  const picker = new Picker(find('choose'), find('models'), models, (id) => {
-    open(id);
+  const picker = new Picker(find('choose'), find('models'), models, go);
+  let drawn: Promise<void> | undefined;
+  const world = new WorldScreen(
+    renderer,
+    { root: find('world'), list: find('homes'), title: find('title'), more: find('more'), go: find('go'), say: find('say') },
+    models, saved, () => still.matches, go, request,
+  );
+  all.onclick = () => go(MODELS);
+  /** Where the address says to be. Anything unknown is the world. */
+  const asks = () => {
+    const to = location.hash.slice(1);
+    return to in models || to === MODELS ? to : WORLD;
+  };
+  addEventListener('hashchange', () => {
+    if (asks() !== place) show(asks());
   });
-  void picker.draw(renderer, models);
-  all.onclick = close;
 
   const alive = ({ player }: Table) => (player.finished ? (still.matches ? 0 : (now - born) / 1000) : undefined);
 
   function frame(at: number): void {
     waiting = false;
+    if (world.open) {
+      world.draw(at, Math.min(100, at - now));
+      now = at;
+      if (!still.matches) request();
+      return;
+    }
     if (!table) return;
     const { view, player } = table;
     const passed = Math.max(0, Math.min(64, at - now));
@@ -132,17 +178,21 @@ function start(renderer: WebGLRenderer): void {
     return within < 1 ? view.motions[player.step].closedAt * PEEK.far * Math.sin(Math.PI * within) ** 2 : 0;
   }
 
-  function label({ model, player }: Table): void {
+  function label({ id, model, player }: Table): void {
     screen = player.screen;
+    // A finished model starts from the blank sheet next time.
+    saved.leave(id, player.finished ? 0 : screen);
     const step = player.finished ? undefined : model.steps[screen - 1];
     caption.textContent = player.finished ? model.finish : (step?.caption ?? model.intro);
     hint.textContent = screen === 1 ? 'Drag the glowing edge, or press Next.'
       : player.finished && !still.matches ? model.tap : '';
-    // From the blank sheet, back leads to all the models.
-    back.ariaLabel = screen === 0 ? 'Back to all models' : null;
+    // From the blank sheet, back leads to the world.
+    back.ariaLabel = screen === 0 ? 'Back to your paper world' : null;
     // Kept focusable, so that keyboard users aren't thrown to the top of the page.
     replay.ariaDisabled = String(!player.canReplay);
-    next.textContent = screen === 0 ? 'Start' : player.finished ? 'Fold again' : 'Next';
+    replay.textContent = player.finished ? 'Fold again' : 'Replay';
+    next.textContent = screen === 0 ? 'Start' : player.finished ? 'Take it home' : 'Next';
+    nav.className = player.finished ? 'done' : '';
     const { length } = model.steps;
     marks.ariaLabel = screen === 0 ? `${length} steps` : player.finished ? `All ${length} steps done` : `Step ${screen} of ${length}`;
     [...marks.children].forEach((mark, i) => {
@@ -160,9 +210,9 @@ function start(renderer: WebGLRenderer): void {
     request();
   };
   const actions = {
-    back: () => (table?.player.screen === 0 ? close() : press((player) => player.back(now))),
-    replay: () => press((player) => player.replay(now)),
-    next: () => press((player) => (player.finished ? player.restart() : player.next(now))),
+    back: () => (table?.player.screen === 0 ? go(WORLD) : press((player) => player.back(now))),
+    replay: () => press((player) => (player.finished ? player.restart() : player.replay(now))),
+    next: () => (table?.player.finished ? go(WORLD) : press((player) => player.next(now))),
   };
   back.onclick = actions.back;
   replay.onclick = actions.replay;
@@ -252,7 +302,14 @@ function start(renderer: WebGLRenderer): void {
   canvas.addEventListener('webglcontextrestored', request);
 
   function fit(): void {
-    if (!table || !canvas.clientWidth) return;
+    if (!canvas.clientWidth) return;
+    if (world.open) {
+      world.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio, 2));
+      world.draw(performance.now(), 0);
+      request();
+      return;
+    }
+    if (!table) return;
     const { view, player } = table;
     view.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio, 2));
     // Draw at once, because changing the size empties the canvas.
@@ -260,6 +317,26 @@ function start(renderer: WebGLRenderer): void {
     request();
   }
   new ResizeObserver(fit).observe(canvas);
+
+  show(asks());
+  void world.furnish();
+  still.addEventListener?.('change', request);
+
+  // To look at the world full without folding everything. Only in the page made for trying it out.
+  if (import.meta.env.MODE === 'review') {
+    const full = document.createElement('button');
+    full.id = 'full';
+    full.type = 'button';
+    let on = false;
+    const say = () => (full.textContent = on ? 'Back to mine' : 'Preview: fill it');
+    say();
+    full.onclick = () => {
+      on = !on;
+      say();
+      world.fill(on);
+    };
+    find('world').append(full);
+  }
 }
 
 /** Move a value towards a goal by at most `by`. */
@@ -274,4 +351,5 @@ try {
   const sorry = document.createElement('p');
   sorry.textContent = "This browser can't show the paper in 3D. Try a recent version of Safari, Chrome or Firefox.";
   find('choose').replaceChildren(sorry);
+  find('choose').hidden = false;
 }

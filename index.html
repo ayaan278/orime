@@ -3,22 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <title>%APP_NAME%</title>
-    <meta name="claude:search" content="%APP_NAME%, an early preview of a calm origami app. Pick a paper model, then fold a 3D sheet step by step on a sage background, by dragging a glowing corner or pressing Next. Arrows show every fold, and each finished model comes alive." />
+    <meta name="description" content="Learn origami by folding a sheet of paper in 3D, one step at a time. Every model you finish comes alive and moves into your own paper world." />
+    <meta name="claude:search" content="%APP_NAME%, an early preview of a calm origami site. Pick a waiting sheet in a small paper world with a pond and mountains, then fold it in 3D step by step, by dragging a glowing corner or pressing Next. Each finished model comes alive and moves into the world." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/brand/svg/1-butterfly-symbol.svg" />
     <meta name="theme-color" content="#c9d5cc" />
   </head>
   <body>
     <header>
-      <h1>%APP_NAME%</h1>
+      <h1><a id="home" href="#world" title="Your paper world"><img src="/brand/svg/3-paper-o-with-name.svg" width="93" height="35" alt="%APP_NAME%" /></a></h1>
       <p id="model"></p>
-      <button id="all" type="button" aria-label="All models" title="All models" hidden>
+      <button id="all" type="button" aria-label="All models" title="All models">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
           <path d="M4.5 4.5h5.5v5.5H4.5zM14 4.5h5.5v5.5H14zM4.5 14h5.5v5.5H4.5zM14 14h5.5v5.5H14z" />
         </svg>
       </button>
     </header>
-    <main id="choose">
+    <main id="world" hidden>
+      <ul id="homes"></ul>
+      <div id="say">
+        <div aria-live="polite">
+          <h2 id="title"></h2>
+          <p id="more"></p>
+        </div>
+        <button id="go" type="button"></button>
+      </div>
+    </main>
+    <main id="choose" hidden>
       <h2>What would you like to fold?</h2>
       <ul id="models"></ul>
     </main>

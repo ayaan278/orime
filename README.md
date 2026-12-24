@@ -2,7 +2,9 @@
 
 Pick up a sheet. Make something.
 
-A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of fifteen models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
+A calm web app that teaches origami by folding a 3D sheet of paper. It opens on a small paper world where fifteen sheets wait. Pick one, then drag the glowing corner or edge, or press Next. The finished model comes alive and moves into the world, and it is still there when you come back. The full plan is in [docs/plan.md](docs/plan.md).
+
+![The paper world with everyone at home](docs/pictures/world.png)
 
 | Model | Level | Steps | When you tap it |
 |---|---|---|---|
@@ -43,7 +45,7 @@ To open it on a phone on the same Wi-Fi, use `npm run dev -- --host` and visit t
 npm test        # checks the paper (no stretching, tearing or passing through itself), the arrows and the drag
 npm run build   # type-checks, then builds into dist/
 npm run models  # works out every model but the butterfly again, after a change in scripts/models/
-npm run page    # packs the build into one file, orime.html, to send or host
+npm run page    # packs the build into one file, orime.html, to try out. It has a button that fills the world
 ```
 
 ## Put it on an iPhone
@@ -62,7 +64,7 @@ The first time, in Xcode:
 3. Plug in the iPhone, and choose it at the top of the window. If it asks for Developer Mode, turn that on in the phone's Settings > Privacy & Security.
 4. Press Run. If the phone won't open the app, trust yourself in Settings > General > VPN & Device Management.
 
-The app works offline. It has no accounts and sends nothing anywhere.
+The app works offline. It has no accounts and sends nothing anywhere. Which models are finished, and the step where each was left, stay in the browser on that device.
 
 To change it:
 
@@ -77,7 +79,9 @@ To change it:
 - `src/fold/` follows a model step by step. It works out where the paper is cut into flat pieces, how they stack, and where each one is at any moment.
   `guide.ts` works out from the fold itself what to hold and where it goes, so an arrow can't disagree with the paper.
 - `src/viewer/` draws the paper and the arrows with Three.js, and turns a drag on the screen into a point in the fold.
-- `src/picker.ts` is the screen with all the models. It draws each finished model from the same data.
+- `src/world/` is the paper world. `homes.ts` says where each model lives, `scenery.ts` folds the mountains, trees and pond, `dweller.ts` moves one model, `world.ts` draws them all, and `screen.ts` adds the words and a button over every home. A new model needs one line in `homes.ts`.
+- `src/saved.ts` remembers what is finished, on this device only.
+- `src/picker.ts` is the list of all the models. It draws each finished model from the same data.
 - `src/player.ts` keeps the place: next, back, replay, and a fold held in the hand.
 - `src/phone.ts` is the only code that knows about the phone. It gives a soft tap when paper meets paper.
 - `ios/` is the iPhone app: [Capacitor](https://capacitorjs.com) around the same web build.

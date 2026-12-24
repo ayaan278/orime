@@ -36,10 +36,30 @@ header {
   padding: max(18px, calc(env(safe-area-inset-top) + 6px)) 22px 0;
 }
 
-h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+header { position: relative; z-index: 1; }
+h1 { margin: -4px 0; font-size: 19px; line-height: 0; }
+h1 a, h1 img { display: block; border-radius: 6px; }
 header p { flex: 1; margin: 0; font-size: 15px; color: var(--quiet); }
 #all { display: grid; place-items: center; min-width: 0; width: 44px; min-height: 44px; margin: -8px -10px -8px 0; padding: 0; background: none; }
 #all:hover { background: rgb(255 255 255 / 0.42); }
+
+/* The paper world fills the screen, under the logo and the words. */
+.world { background: linear-gradient(#cfe3e6, #f1ead9 var(--horizon, 40%)); }
+.world #paper { position: fixed; inset: 0; width: 100vw; height: 100dvh; mask-image: none; cursor: grab; animation: appear 0.7s; }
+@keyframes appear { from { opacity: 0; } }
+#world { position: relative; grid-row: 2 / -1; display: grid; align-items: end; justify-items: center; z-index: 1; touch-action: none; cursor: grab; }
+#world:active { cursor: grabbing; }
+#homes { position: fixed; inset: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+#homes button { position: absolute; top: 0; left: 0; display: grid; justify-items: center; align-items: end; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; background: none; touch-action: none; }
+#homes button:focus-visible { outline-offset: 0; }
+#homes span { padding: 1px 10px 2px; border-radius: 12px; background: var(--paper); font-size: 14px; white-space: nowrap; opacity: 0; transform: translateY(60%); transition: opacity 0.2s; pointer-events: none; }
+#homes button:hover span, #homes button:focus-visible span, #homes button.chosen span { opacity: 1; }
+#say { position: relative; display: grid; justify-items: center; gap: 14px; width: 100%; padding: 0 22px max(24px, calc(env(safe-area-inset-bottom) + 10px)); text-align: center; pointer-events: none; }
+#say button { pointer-events: auto; min-width: 180px; background: var(--ink); color: var(--paper); }
+#say button:hover { background: #30443b; }
+#say h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+#say p { max-width: 36ch; min-height: 2.8em; margin: 6px auto 0; font-size: 16px; color: #3a4d43; text-wrap: balance; }
+#full { position: fixed; left: 16px; top: calc(max(18px, env(safe-area-inset-top) + 6px) + 46px); min-height: 36px; padding: 0 14px; font-size: 13px; z-index: 2; }
 
 /* All the models, finished, on the same table. */
 #choose {
@@ -64,6 +84,7 @@ header p { flex: 1; margin: 0; font-size: 15px; color: var(--quiet); }
 #models button:active { background: rgb(255 255 255 / 0.42); }
 #models canvas { width: 150px; height: 116px; margin-bottom: 6px; mask-image: linear-gradient(#000 80%, transparent); opacity: 0; transition: opacity 0.5s; }
 #models canvas.ready { opacity: 1; }
+#models .here::after { content: ' · in your world'; }
 #models small { font-size: 15px; font-weight: 400; color: var(--quiet); }
 
 #paper {
@@ -107,6 +128,9 @@ footer {
 #caption { font-size: 20px; line-height: 1.28; font-weight: 550; letter-spacing: -0.01em; }
 
 nav { display: flex; gap: 8px; }
+/* Three longer words fit on a small phone. */
+nav.done { gap: 6px; }
+nav.done button { min-width: 72px; padding: 0 15px; }
 button {
   min-width: 88px;
   min-height: 48px;
@@ -135,11 +159,14 @@ button[aria-disabled='true'], button[aria-disabled='true']:hover { opacity: 0.38
 
 @media (prefers-reduced-motion: reduce) {
   #models canvas { transition: none; }
+  .world #paper { animation: none; }
 }
 
 @media (min-width: 700px) {
   header { padding: 26px 34px 0; }
   #choose { padding-top: 5vh; }
+  #say h2 { font-size: 30px; }
+  #say p { max-width: 60ch; min-height: 0; font-size: 17px; }
   #choose h2 { margin-bottom: 26px; font-size: 30px; }
   #words { max-width: 44ch; min-height: 86px; }
   #caption { font-size: 23px; }
@@ -148,6 +175,9 @@ button[aria-disabled='true'], button[aria-disabled='true']:hover { opacity: 0.38
 /* A phone on its side: words and buttons move beside the paper. */
 @media (max-height: 480px) and (orientation: landscape) {
   body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 320px; }
-  header, #choose { grid-column: 1 / -1; }
+  header, #choose, #world { grid-column: 1 / -1; }
+  #say { gap: 8px; padding-bottom: 12px; }
+  #say h2 { font-size: 20px; }
+  #say p { min-height: 0; margin-top: 2px; font-size: 15px; max-width: none; }
   footer { align-content: center; padding-left: 0; }
 }
