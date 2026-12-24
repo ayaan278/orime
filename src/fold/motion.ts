@@ -394,7 +394,7 @@ function form({ cuts = [], bends = [], bodies, lines = [], level = [0, 0], settl
       const hung = b.on ? done[at.get(b.on)!].clone() : new Matrix4();
       if (b.line) {
         const high = ((b.at ?? level[0]) - level[0]) * gap;
-        const turn = around(b.line, Math.sign(side(b.line, b.rises!)) * (turnAt(b, p) + (swing * (b.flap ?? 0) * Math.PI) / 180));
+        const turn = around(b.line, Math.sign(side(b.line, b.rises!)) * (turnAt(b, p) + (swung(b, swing) * Math.PI) / 180));
         hung.multiply(up(high)).multiply(turn).multiply(up(-high));
       }
       done.push(hung);
@@ -521,6 +521,10 @@ function settled(pieces: Piece[], pile: number[], places: Matrix4[]): number[] {
 function turnAt({ turn = 0, lead }: Body, p: number): number {
   if (typeof turn !== 'number') return (between(turn, p) * Math.PI) / 180;
   return lead === undefined ? (p * turn * Math.PI) / 180 : (leadAngle(p * Math.PI, lead) * turn) / 180;
+}
+
+function swung({ flap = 0 }: Body, swing: number): number {
+  return typeof flap === 'number' ? swing * flap : between(flap, (swing + 1) / 2);
 }
 
 /** Read a list at a share of the way through, along a smooth curve. */

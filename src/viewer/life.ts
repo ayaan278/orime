@@ -22,6 +22,8 @@ export interface Living {
   place: Matrix4;
   /** How far the last step is done. A frog presses its spring together again before it jumps. */
   shape?: number;
+  /** It is on its way out of sight, or back. The camera doesn't follow. */
+  away?: true;
 }
 
 function fly(seconds: number, home: Vector3): Living {
@@ -221,6 +223,73 @@ function spin(seconds: number, home: Vector3): Living {
   return { swing: 0, place };
 }
 
+/** The plane leaves the table, flies off over the far edge, and comes back in from behind you. */
+const OFF = 2.1;
+const BACK = 2.9;
+const FAR_OFF = 4.4;
+function sail(seconds: number, home: Vector3): Living {
+  const s = Math.min(OFF + BACK, Math.max(0, seconds));
+  const out = s < OFF;
+  // Away, it speeds up. Coming back, it slows down until it stands still. `left` runs from 0 at home to 1 out of sight.
+  const left = out ? (s / OFF) ** 2 : ((OFF + BACK - s) / BACK) ** 2;
+  const y = (out ? 1 : -1) * FAR_OFF * left;
+  const air = smooth(left * 9);
+  const sway = air * Math.sin(out ? 2.2 * s : 1.9 * (OFF + BACK - s));
+  // The nose comes up as it leaves, and again just before it lands.
+  const nose = out ? 0.34 * air : 0.2 * air + 0.16 * smooth(left * 40) * (1 - smooth(left * 5));
+  const place = new Matrix4()
+    .makeTranslation(home.x + 0.1 * sway, home.y + y, (out ? 0.1 * air + 1.5 * left ** 1.2 : 0.06 * air + 0.5 * left))
+    .multiply(new Matrix4().makeRotationZ(-0.06 * sway))
+    .multiply(new Matrix4().makeRotationX(nose))
+    .multiply(new Matrix4().makeRotationY(0.22 * sway))
+    .multiply(back(home));
+  return { swing: 0.6 * air * Math.sin(17 * s), place, ...(Math.abs(y) > 0.3 ? { away: true } : {}) };
+}
+
+const SNAPS = 6;
+const SNAP = 0.62;
+
+/** The fortune teller opens one way and then the other, as when someone counts to your number. */
+function snap(seconds: number, home: Vector3): Living {
+  const long = SNAPS * SNAP;
+  const s = Math.min(long, Math.max(0, seconds));
+  const n = Math.min(SNAPS - 1, Math.floor(s / SNAP));
+  // Quick to open, a short wait, and quick to close.
+  const open = smooth(((s - n * SNAP) / SNAP) * 2.6) * smooth((1 - (s - n * SNAP) / SNAP) * 2.6);
+  const busy = smooth(s / 0.3) * smooth((long - s) / 0.3);
+  const place = new Matrix4()
+    .makeTranslation(home.x, home.y, 0.05 * busy + 0.015 * open)
+    .multiply(new Matrix4().makeRotationX(0.12 * busy))
+    .multiply(back(home));
+  return { swing: open * (n % 2 ? -1 : 1), place };
+}
+
+/** How high the water bomb is thrown each time, and how many quarter turns it makes on the way. */
+const THROWS = [{ high: 0.44, turns: 4 }, { high: 0.22, turns: 2 }, { high: 0.1, turns: 2 }, { high: 0.03, turns: 0 }];
+const FALL = 2.6;
+/** The middle of the cube, above the table. */
+const HALF = 0.125;
+const flights = THROWS.map(({ high }) => 2 * Math.sqrt((2 * high) / FALL));
+
+/** The water bomb is tossed up, tumbles, and bounces until it lies still. */
+function bounce(seconds: number, home: Vector3): Living {
+  const long = flights.reduce((a, b) => a + b, 0);
+  let s = Math.min(long, Math.max(0, seconds));
+  if (s >= long || s <= 0) return { swing: 0, place: new Matrix4() };
+  const n = flights.findIndex((_, i) => s < flights.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  s -= flights.slice(0, n).reduce((a, b) => a + b, 0);
+  const p = s / flights[n];
+  const before = THROWS.slice(0, n).reduce((a, t) => a + t.turns, 0);
+  const turned = ((before + THROWS[n].turns * p) * Math.PI) / 2;
+  // On its edge it is taller, so it is never let down into the table.
+  const high = Math.max(HALF + THROWS[n].high * 4 * p * (1 - p), HALF * (Math.abs(Math.cos(turned)) + Math.abs(Math.sin(turned))));
+  const place = new Matrix4()
+    .makeTranslation(home.x, home.y, high)
+    .multiply(new Matrix4().makeRotationX(-turned))
+    .multiply(new Matrix4().makeTranslation(-home.x, -home.y, -HALF));
+  return { swing: 0, place };
+}
+
 /** How each kind of model comes alive, and for how many seconds. */
 export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, home: Vector3): Living }> = {
   fly: { long: FLIGHT, at: fly },
@@ -232,4 +301,7 @@ export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, 
   soar: { long: SOAR, at: soar },
   wag: { long: PLAY, at: wag },
   spin: { long: THROW, at: spin },
+  sail: { long: OFF + BACK, at: sail },
+  snap: { long: SNAPS * SNAP, at: snap },
+  bounce: { long: flights.reduce((a, b) => a + b, 0), at: bounce },
 };

@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 4, 23 December 2026. There are now nine models and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 5, 24 December 2026. There are now twelve models and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -104,6 +104,24 @@ Where they differ from the published ones, or from real paper:
 
 Sources: the star from [origami.me](https://origami.me/ninja-star/), the swan from [origami.me](https://origami.me/swan/), the fox from [make-origami.com](https://make-origami.com/traditional-origami-fox) and [origami.me](https://origami.me/fox/), and the dove from [make-origami.com](https://make-origami.com/origami-dove/). The [Gilad Origami database](https://giladorigami.com/origami-database/Fox+Traditional) lists a traditional fox in many books. Only the order of folds comes from them. Their drawings, photos and wording are theirs, so Orime uses its own.
 
+## Milestone 4: paper plane, fortune teller and water bomb
+
+Ayaan asked for these three on 24 December, as the famous ones that were still missing.
+
+| Model | Level | Steps | Sheet | Hardest step | Comes alive |
+|---|---|---|---|---|---|
+| Paper plane | Easy | 8 | Printer paper, coloured side down | 5 and 7, the wings | Flies off the far side of the screen, and comes back in from behind you |
+| Fortune teller | Easy | 8 | Square, coloured side down | 8, fingers under the four squares | Opens one way, then the other |
+| Water bomb | Medium | 15 | Square, coloured side down | 11 and 14, tuck the tips into the pockets | Gets tossed up, tumbles and bounces |
+
+Where they differ from the published ones, or from real paper:
+
+- **Paper plane:** this is the classic dart. It stands on its keel, where a real one would tip onto a wing.
+- **Fortune teller:** all its moving parts stay flat, as they do in real paper, so every position is worked out exactly.
+- **Water bomb:** many books finish one side and then the other. Here all four sides are folded before the first lock, so the packet is small and the lock is easy to see. The edge of each pocket bows up a little to let the tip in. When you blow, the front, the back and both ends stay flat, and the two sides buckle and unfold in small triangles. Real paper crumples there in its own way and ends a little rounder. The paper stretches or shrinks slightly on the way, by a few millimetres at most on a 10 cm cube, and that is shared out as small gaps.
+
+None of the three has a known designer. The [Public Paperfolding History Project](https://origamiheaven.com/) finds the first clear mention of the [paper dart](https://origamiheaven.com/historyofthepaperdart.htm) in 1786, of the [salt cellar](https://origamiheaven.com/historyofthesaltcellar.htm), which is the same fold as the fortune teller, in 1836, and of the [water bomb](https://www.origamiheaven.com/historyofthewaterbomb.htm) in 1863. The order of folds for the water bomb was checked against [origami.me](https://origami.me/waterbomb/). The words, drawings and proportions are Orime's own.
+
 ## Technical rules
 
 - Store the model as JSON steps, separate from the viewer
@@ -140,7 +158,8 @@ Search and collections, user designs, 3D editor, accounts, payments, app stores
 5. ~~Test on a phone~~ It drags smoothly on an iPhone in the browser.
 6. ~~Add a boat, a duck, a frog and a crane, with a screen to choose~~ Done, on screen only. None of their captions has been tried on real paper.
 7. ~~Add a ninja star, a swan, a fox and a dove~~ Done, on screen only.
-8. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
+8. ~~Add a paper plane, a fortune teller and a water bomb~~ Done, on screen only.
+9. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
 
 ## What changed from version 1
 

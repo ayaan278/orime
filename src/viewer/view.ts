@@ -29,7 +29,7 @@ const SNAP = 0.14;
 const TOGETHER = 16;
 
 /** How far down the camera comes for each finished model. A boat shows its side, a frog its back. */
-const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8, glide: 0.9, soar: 0.45, wag: 1, spin: 0 };
+const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8, glide: 0.9, soar: 0.45, wag: 1, spin: 0, sail: 0.4, snap: 0.6, bounce: 0.6 };
 
 /** Shows any model at any moment. It only reads the step data. */
 export class View {
@@ -78,10 +78,11 @@ export class View {
     const mean = (k: 'x' | 'y') => (Math.min(...done.map((p) => p[k])) + Math.max(...done.map((p) => p[k]))) / 2;
     this.home = new Vector3(mean('x'), mean('y'), 0);
     this.span = (Math.max(...done.map((p) => p.x)) - Math.min(...done.map((p) => p.x)));
-    // Leave room for the whole flight.
+    // Leave room for the whole flight, but let a plane leave the screen.
     const last = this.motions.length - 1;
-    this.reach.push(Array.from({ length: 60 }, (_, i) =>
-      everywhere(this.motions[last], this.places(last, 1, (i / 60) * this.life.long))).flat());
+    this.reach.push(Array.from({ length: 60 }, (_, i) => (i / 60) * this.life.long)
+      .filter((s) => !this.life.at(s, this.home).away)
+      .flatMap((s) => everywhere(this.motions[last], this.places(last, 1, s))));
     this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0) as 0 | 1), model.ending === 'fly' ? 1 : 0];
     this.low = [...model.steps.map(() => 0), LOW[model.ending]];
     this.low[last] = this.low[last + 1];

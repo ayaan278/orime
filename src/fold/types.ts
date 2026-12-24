@@ -60,8 +60,11 @@ export interface Body {
   lead?: number;
   /** The height in the pile that it turns around, if that isn't the step's own `level`. */
   at?: number;
-  /** How far it swings when the finished model comes alive, in degrees. */
-  flap?: number;
+  /**
+   * How far it swings when the finished model comes alive, in degrees. A list is read from one end of the swing to the
+   * other, with nothing in the middle.
+   */
+  flap?: number | number[];
   /** One point of the open sheet in each piece it takes. The last body without any takes the rest. */
   takes?: Point[];
   /** How far it rides above its place in the pile, in layers. Read like `turn`, and nothing at the end. */
@@ -169,6 +172,6 @@ export interface Model {
   /** What a tap does then, in a few words. */
   tap: string;
   /** How the finished model comes alive. */
-  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle' | 'glide' | 'soar' | 'wag' | 'spin';
+  ending: 'fly' | 'float' | 'hop' | 'flap' | 'waddle' | 'glide' | 'soar' | 'wag' | 'spin' | 'sail' | 'snap' | 'bounce';
   steps: Step[];
 }

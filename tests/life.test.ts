@@ -19,6 +19,8 @@ for (const [name, { long, at }] of Object.entries(LIVES)) {
   test(`${name}: it moves smoothly`, () => {
     for (let s = 0; s < long; s += 1 / 60) {
       const before = spots(s), after = spots(s + 1 / 60);
+      // Out of sight, a plane may go from one side of the table to the other.
+      if (at(s, home).away && at(s + 1 / 60, home).away && Math.min(...[...before, ...after].map((p) => p.distanceTo(home))) > 3.5) continue;
       before.forEach((p, i) => assert.ok(p.distanceTo(after[i]) < 0.09, `jumps at ${s.toFixed(2)} seconds`));
     }
   });

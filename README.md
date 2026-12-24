@@ -2,21 +2,24 @@
 
 Pick up a sheet. Make something.
 
-A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of nine traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
+A calm web app that teaches origami by folding a 3D sheet of paper. Pick one of twelve traditional models, then drag the glowing corner or edge, or press Next. At the end, tap it to bring it to life. The full plan is in [docs/plan.md](docs/plan.md).
 
 | Model | Level | Steps | When you tap it |
 |---|---|---|---|
+| [Paper plane](docs/pictures/plane.png) | Easy | 8 | It flies off the screen and comes back |
+| [Fortune teller](docs/pictures/fortune.png) | Easy | 8 | It opens one way, then the other |
 | [Fox](docs/pictures/fox.png) | Easy | 8 | It wags its tail and hops |
 | [Swan](docs/pictures/swan.png) | Easy | 10 | It swims once around |
 | [Boat](docs/pictures/boat.png) | Easy | 14 | It rocks on the water |
 | [Ninja star](docs/pictures/star.png) | Medium | 11, from two sheets | It spins away and comes back |
+| [Water bomb](docs/pictures/bomb.png) | Medium | 15 | It is tossed up, tumbles and bounces |
 | [Dove](docs/pictures/dove.png) | Medium | 11 | It flies once around |
 | [Duck](docs/pictures/duck.png) | Medium | 12 | It waddles once around |
 | [Jumping frog](docs/pictures/frog.png) | Medium | 16 | It jumps away, and comes home |
 | [Butterfly](docs/pictures/butterfly.png) | Medium | 18 | It flies |
 | [Crane](docs/pictures/crane.png) | Hard | 21 | It beats its wings |
 
-![The nine finished models](docs/pictures/models.png)
+![The twelve finished models](docs/pictures/models.png)
 
 ## Run it
 

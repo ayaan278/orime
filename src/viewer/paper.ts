@@ -60,7 +60,7 @@ export class Paper {
     // more layers bends wider, so it hides the ones inside it. Where layers
     // step down together over the edge of a pile, only the top one shows.
     const ribbons = this.seams.map(({ a, b, edge: [p, q] }) => [at(p, a), at(q, a), at(p, b), at(q, b)]);
-    const under = covered(ribbons, this.seams.map(({ a, b }) => facing[a].dot(facing[b]) > 0.5));
+    const under = covered(ribbons, this.seams.map(({ a, b }) => facing[a].dot(facing[b])));
     for (const [i, { a, b, edge: [p, q] }] of this.seams.entries()) {
       const [pa, qa, pb, qb] = ribbons[i];
       if (under[i]) {
@@ -114,29 +114,42 @@ export class Paper {
   }
 }
 
+/** How far apart two joins may be, side by side, and still count as one on top of the other. */
+const BESIDE = 0.0012;
+/** A closed fold thinner than this doesn't stick out from under one that is half open. */
+const TALL = 0.003;
+
 /**
- * Which steps lie under another one, in the same upright plane. They would fight with it over which is in front. Each is
- * given as the two ends of the join on one layer, and then on the other.
+ * Which joins are hidden by another one in the same place, and would only fight with it over which is in front: a step
+ * down under a higher step, and a closed fold inside one that is half open. Each join is given as its two ends on one
+ * layer, and then on the other, with `turn` 1 where the paper runs straight on and -1 where it is folded shut.
  */
-function covered(ribbons: Vector3[][], steps: boolean[]): boolean[] {
+function covered(ribbons: Vector3[][], turn: number[]): boolean[] {
   const line = new Vector3(), off = new Vector3();
-  const near = (v: Vector3, [p, q, r]: Vector3[]) => {
-    // How far from the plane of the step, and is it beside the join?
+  const near = (v: Vector3, [p, q, r]: Vector3[], far: number) => {
+    // How far from the plane of the other join is it, and is it beside that join?
     line.subVectors(q, p);
     const length = line.length();
     off.subVectors(v, p);
     const x = off.dot(line.divideScalar(length));
-    if (x < -1e-6 || x > length + 1e-6) return false;
+    if (x < -far || x > length + far) return false;
     off.addScaledVector(line, -x);
     const up = line.subVectors(r, p).normalize();
-    return off.addScaledVector(up, -off.dot(up)).lengthSq() < 1e-12;
+    return off.addScaledVector(up, -off.dot(up)).lengthSq() < far * far;
   };
   const reach = ribbons.map(([p, , r]) => [Math.min(p.z, r.z), Math.max(p.z, r.z)]);
-  const tall = ribbons.map((_, i) => i).filter((i) => steps[i] && reach[i][1] - reach[i][0] > 1e-6);
+  const tall = ribbons.map((_, i) => i).filter((i) => reach[i][1] - reach[i][0] > 1e-6);
+  const steps = tall.filter((i) => turn[i] > 0.5), open = tall.filter((i) => Math.abs(turn[i]) < 0.5);
   const under = ribbons.map(() => false);
-  for (const i of tall) {
-    under[i] = tall.some((j) => reach[j][0] > reach[i][0] + 1e-6 && reach[j][1] > reach[i][1] + 1e-6 && reach[j][0] < reach[i][1]
-      && ribbons[i].every((v) => near(v, ribbons[j])));
+  for (const i of steps) {
+    under[i] = steps.some((j) => reach[j][0] > reach[i][0] + 1e-6 && reach[j][1] > reach[i][1] + 1e-6 && reach[j][0] < reach[i][1]
+      && ribbons[i].every((v) => near(v, ribbons[j], 1e-6)));
+  }
+  if (open.length) for (const i of tall) {
+    if (turn[i] > -0.9 || reach[i][1] - reach[i][0] < TALL) continue;
+    const over = open.filter((j) => reach[j][1] - reach[j][0] > reach[i][1] - reach[i][0] && reach[j][0] < reach[i][0] + BESIDE && reach[j][1] > reach[i][1] - BESIDE);
+    // The outer join may be in several parts.
+    under[i] = over.length > 0 && ribbons[i].every((v) => over.some((j) => near(v, ribbons[j], BESIDE)));
   }
   return under;
 }
