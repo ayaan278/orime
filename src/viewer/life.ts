@@ -324,6 +324,25 @@ function crawl(seconds: number, home: Vector3): Living {
   return { swing: -TREADS[n].side * lift, place: place.multiply(back(home)) };
 }
 
+const SWOOP = 9;
+
+/** The dragon beats its wings slowly, climbs, sweeps once around with its wings held wide, and settles down again. */
+function swoop(seconds: number, home: Vector3): Living {
+  const s = Math.min(SWOOP, Math.max(0, seconds));
+  const { gone, busy, at } = round(s, SWOOP, 0.2, home);
+  const high = 0.34 * smooth(s / 2.8) * smooth((SWOOP - s) / 2.8);
+  // Heavy beats to climb and to land. In between it glides, wings a little raised.
+  const glide = smooth((gone - 0.3) * 7) * smooth((0.7 - gone) * 7);
+  const beat = Math.sin(2 * Math.PI * 1.25 * s);
+  const swing = busy * (beat * (1 - 0.85 * glide) - 0.25 * glide);
+  const place = at
+    .multiply(new Matrix4().makeTranslation(0, 0, high - 0.03 * beat * smooth(high / 0.1) * (1 - glide)))
+    .multiply(new Matrix4().makeRotationX(-0.34 * glide - 0.1 * smooth(high / 0.3)))
+    .multiply(new Matrix4().makeRotationY(0.14 * Math.sin(2 * Math.PI * gone) * smooth(high / 0.1)))
+    .multiply(back(home));
+  return { swing, place };
+}
+
 const BLOOM = 6.5;
 
 /** The flower closes to a bud, waits a moment, and opens again. */
@@ -351,4 +370,5 @@ export const LIVES: Record<Model['ending'], { long: number; at(seconds: number, 
   bounce: { long: flights.reduce((a, b) => a + b, 0), at: bounce },
   crawl: { long: TREADS.length * PACE, at: crawl },
   bloom: { long: BLOOM, at: bloom },
+  swoop: { long: SWOOP, at: swoop },
 };

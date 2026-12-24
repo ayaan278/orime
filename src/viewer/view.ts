@@ -29,7 +29,9 @@ const SNAP = 0.14;
 const TOGETHER = 16;
 
 /** How far down the camera comes for each finished model. A boat shows its side, a frog its back. */
-const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8, glide: 0.9, soar: 0.45, wag: 1, spin: 0, sail: 0.4, snap: 0.6, bounce: 0.6, crawl: 0.55, bloom: 0.6 };
+const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8, glide: 0.9, soar: 0.45, wag: 1, spin: 0, sail: 0.4, snap: 0.6, bounce: 0.6, crawl: 0.55, bloom: 0.6, swoop: 0.7 };
+/** Endings that are best seen from another side, and how far the camera goes round for them. 1 looks straight along the table. */
+const ROUND: Partial<Record<Model['ending'], number>> = { fly: 1, swoop: 3.4 };
 
 /** Shows any model at any moment. It only reads the step data. */
 export class View {
@@ -45,7 +47,7 @@ export class View {
   private readonly reach: Vector3[][];
   /** Which scene each step belongs to. Steps on the open sheet share one, so the camera holds still. */
   private readonly scene: number[];
-  private readonly square: (0 | 1)[];
+  private readonly square: number[];
   /** Scenes where the model stands up, seen from lower down. */
   private readonly low: number[];
   private readonly life: (typeof LIVES)[Model['ending']];
@@ -83,7 +85,8 @@ export class View {
     this.reach.push(Array.from({ length: 60 }, (_, i) => (i / 60) * this.life.long)
       .filter((s) => !this.life.at(s, this.home).away)
       .flatMap((s) => everywhere(this.motions[last], this.places(last, 1, s))));
-    this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0) as 0 | 1), model.ending === 'fly' ? 1 : 0];
+    this.square = [...model.steps.map((s) => (s.type === 'pose' ? 1 : 0)), ROUND[model.ending] ?? 0];
+    if (model.ending === 'swoop') this.square[last] = this.square[last + 1];
     this.low = [...model.steps.map(() => 0), LOW[model.ending]];
     this.low[last] = this.low[last + 1];
     this.stage.scene.add(this.paper.group, this.drawing.group);

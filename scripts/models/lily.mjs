@@ -36,6 +36,7 @@ const place = (n) => { const i = left.indexOf(n); return i < 0 ? [1, 3 - right.i
 const squash = (id, caption, flaps, grips) => {
   k.form({
     id, caption, arrow: 'over', settle: true, joined: true,
+    lines: flaps.filter((f) => f.up > 0).flatMap((f) => [[O, B], [O, from(O, 270 + f.d * 22.5, 0.5 / Math.cos(22.5 / D))]]),
     cuts: [...(flaps.some((f) => f.over % 8 === 1 || f.over === 5) ? [{ line: AXIS, only: ['front', 'back'] }] : []),
       ...flaps.map((f) => ({ line: [O, from(O, 270 + f.d * 22.5)], only: f.names }))],
     bodies: [
@@ -69,7 +70,7 @@ const pages = (id, caption, n) => {
   left = [...front.toReversed(), ...left.slice(0, -n)];
   right = [...right.slice(n), ...behind.toReversed()];
   k.form({
-    id, caption, arrow: 'over', settle: true, joined: true,
+    id, caption, arrow: 'over', settle: true, joined: true, lines: [[O, B]],
     bodies: Array.from({ length: 8 }, (_, i) => ({
       id: `plate ${i}`, stack: place(i)[1], pick: (p) => plate(p) === i,
       ...(front.includes(i) ? { line: AXIS, rises: [c + 0.2, c], turn: 180 } : behind.includes(i) ? { line: AXIS, rises: [c - 0.2, c], turn: -180 } : {}),
@@ -95,6 +96,7 @@ const faces = { front: () => [left[0], right[0], 1], behind: () => [left[3], rig
 const LEAD = Math.cos(56.25 / D) / Math.cos(11.25 / D);
 const petal = (id, caption, which) => k.form({
   id, caption, arrow: 'over', settle: true, joined: true,
+  lines: [[[c - X, HY], [c + X, HY]], ...[-1, 1].map((d) => [B, [c + d * X, HY]])],
   cuts: which.flatMap((w) => {
     const [l, r] = faces[w]();
     return [
@@ -148,7 +150,7 @@ const narrow = (id, caption) => k.add({
     { line: [O, from(O, 270 + d * NARROW)], moving: from(O, 270 + d * 20, 0.35), fold, only: [`plate ${n}`], name: 'narrow' }))),
 });
 narrow('narrow', 'Fold the two long upper edges in to the middle line. Do the same behind.');
-pages('page-four', 'Turn two layers over from right to left. Do the same behind.', 2);
+pages('page-four', 'Turn two layers over again, front and back, until you see the last two smooth faces.', 2);
 narrow('narrow-two', 'Fold the long edges in on these faces too, front and back.');
 
 /**
@@ -202,7 +204,7 @@ const moment = (p) => ({ open: ease(p, 0, 0.5), out: OUT * ease(p, 0.25, 0.78), 
 /** The finished flower closes to a bud at -1, tips first, and curls a little more at 1. */
 const bloom = (q) => (q < 0 ? { open: 1, out: OUT * (1 - 0.4 * ease(-q, 0.25, 1)), curl: 1 - ease(-q, 0, 0.55) } : { open: 1, out: OUT, curl: 1 + 0.3 * q });
 /** It ends up lying on its closed end and two petals, turned aside, with its mouth up. A turn around one line on the table does that. */
-const ASIDE = 10, UP = 22, ROLL = 3;
+const ASIDE = 28, UP = 22, ROLL = 58;
 const mouth = v([sind(ASIDE) * cosd(UP), -cosd(ASIDE) * cosd(UP), sind(UP)]);
 const hingeline = Math.atan2(mouth.x, -mouth.y - 1), over = v([Math.cos(hingeline), Math.sin(hingeline), 0]);
 const square_ = (p) => p.clone().addScaledVector(over, -p.dot(over));
@@ -237,7 +239,7 @@ const LEAN = Math.atan2(was.clone().cross(now).dot(over), was.dot(now)) * D;
       pick: (p) => mine(p) && isPetal(p) && p.y < c - y && !(p.y < c - (CURL[i + 1] ?? 9)),
     }));
   }
-  k.form({ id: 'open', caption: 'Hold the closed end. Pull the four petals out one by one, and curl their tips over your finger.', arrow: 'open', cuts, bends, bodies, grips: [{ at: [c - 0.002, B[1] + 0.012], pick: outer }] });
+  k.form({ id: 'open', caption: 'Hold the closed end. Pull the four petals out one by one, and curl their tips over your finger.', arrow: 'open', lines: [[[c - 0.083, K[1]], [c + 0.083, K[1]]]], cuts, bends, bodies, grips: [{ at: [c - 0.002, B[1] + 0.012], pick: outer }] });
 }
 k.save('lily.json');
 export { k };

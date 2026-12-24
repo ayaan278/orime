@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 6, 24 December 2026. There are now thirteen models, one more that is hidden, and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 7, 24 December 2026. There are now fifteen models, one more that is hidden, and a screen to choose one. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -138,6 +138,24 @@ Where they differ from the published ones, or from real paper:
 
 Neither has a known designer. The [Public Paperfolding History Project](https://origamiheaven.com/historyoftheblowupbunny.htm) finds the first record of the blow-up rabbit in a Chinese book from 1917. The turtle is listed as traditional by [origami.me](https://origami.me/turtle/), but no early source for it has turned up, so look once more before the app is sold. Many other turtles have a named designer, and those were left alone. The order of folds for the rabbit was checked against [make-origami.com](https://make-origami.com/origami-blow-up-bunny/), and its shape against the photos there and on [Epic Origami](https://epicorigami.blogspot.com/2013/05/the-inflatable-bunny.html). The words, drawings and proportions are Orime's own.
 
+## Milestone 6: lily and dragon
+
+Ayaan asked for two or three hard ones on 24 December, and then for just a lily and a dragon.
+
+| Model | Level | Steps | Sheet | Hardest step | Comes alive |
+|---|---|---|---|---|---|
+| Lily | Hard | 24 | Square, corner towards you | 13, the petal fold | Closes to a bud, and blooms again |
+| Dragon | Hard | 27 | Square, corner towards you | 18, wrap the neck around the outside | Climbs with slow beats, sweeps once around and settles |
+
+Where they differ from the published ones, or from real paper:
+
+- **Lily:** the traditional one, from the frog base. Folds that repeat are shown on their own the first time, and then front and back at once. There is less room around the neck than the four petals are wide. Real paper crumples a little there. Here each petal has a small pleat on both sides, tucked in behind it. The petals only curl once they are flat, so on the way to a bud the tips straighten first.
+- **Dragon:** our own, worked out from the traditional bird base with standard folds. The chest, the crest, the head and both parts of the tail are inside reverse folds. The neck is an outside one, which gives it its curve. The wings are pleated like a fan from their front corner, and half open at the end. As with the crane, the body stays flat. The head is one point with a crest behind it, not two horns. Nobody has folded it from real paper yet, so try that first: the four folds in the neck come close together, and the paper gets thick there.
+
+The lily has no known designer. The [Public Paperfolding History Project](https://www.origamiheaven.com/historyofthelily.htm) finds it in Japan in 1878. Its order of folds and its finished shape were checked against [origami.me](https://origami.me/lily/). The words and proportions are Orime's own.
+
+There is no traditional dragon. The well-known simple one, also from the bird base, was [designed by Paul Hanson](https://origamiexpressions.com/a-traditional-origami-dragon), so it was left alone. Ours was worked out without their diagrams. It still shares its base, and the usual way to push up a neck, a head and a tail, with that one and with others such as [the one on Gathered](https://www.gathered.how/papercraft/origami/easy-origami-dragon-tutorial), which names no designer. The wrapped neck and the pleated wings are what set ours apart. Have a last look at how close they are before the app is sold. An old crab was left out because it needs cuts, and the uncut one is easy.
+
 ## Technical rules
 
 - Store the model as JSON steps, separate from the viewer
@@ -176,7 +194,8 @@ Search and collections, user designs, 3D editor, accounts, payments, app stores
 7. ~~Add a ninja star, a swan, a fox and a dove~~ Done, on screen only.
 8. ~~Add a paper plane, a fortune teller and a water bomb~~ Done, on screen only. The water bomb is hidden for now.
 9. ~~Add a turtle and a rabbit~~ Done, on screen only.
-10. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
+10. ~~Add a lily and a dragon~~ Done, on screen only.
+11. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet.
 
 ## What changed from version 1
 
