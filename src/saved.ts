@@ -25,6 +25,11 @@ export class Saved {
     }
   }
 
+  /** Someone has been folding here before. */
+  get any(): boolean {
+    return Object.keys(this.kept.folded).length + Object.keys(this.kept.left).length > 0;
+  }
+
   has(id: string): boolean {
     return id in this.kept.folded;
   }

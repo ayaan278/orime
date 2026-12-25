@@ -9,6 +9,7 @@ import { Player, type Moment } from './player.ts';
 import { Saved } from './saved.ts';
 import { View, type Hold } from './viewer/view.ts';
 import { WorldScreen } from './world/screen.ts';
+import { Story } from './world/story.ts';
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -22,9 +23,10 @@ const replay = find<HTMLButtonElement>('replay');
 const next = find<HTMLButtonElement>('next');
 const all = find<HTMLButtonElement>('all');
 const nav = back.parentElement!;
+const logo = find<HTMLAnchorElement>('home');
 
 const NAME = document.title;
-const WORLD = 'world', MODELS = 'list';
+const HOME = 'welcome', WORLD = 'world', MODELS = 'list';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -42,7 +44,7 @@ function start(renderer: WebGLRenderer): void {
   /** The model being folded, if one is chosen. */
   let table: Table | undefined;
   const saved = new Saved();
-  /** What shows: the world, the list of all the models, or the name of the one being folded. */
+  /** What shows: the home page, the world, the list of all the models, or the name of the one being folded. */
   let place = '';
 
   let now = performance.now();
@@ -77,19 +79,24 @@ function start(renderer: WebGLRenderer): void {
 
   function show(to: string): void {
     const before = place;
+    story.hide();
     if (table) shut(table);
     if (world.open) world.hide();
     picker.hide();
     place = to;
     now = performance.now();
-    document.body.className = to === WORLD ? 'world' : '';
+    document.body.className = to === WORLD ? 'world' : to === HOME ? 'world home' : '';
     canvas.hidden = to === MODELS;
     words.hidden = !(to in models);
     all.hidden = to === MODELS;
     find('model').textContent = models[to]?.name ?? '';
     document.title = models[to] ? `${models[to].name} - ${NAME}` : NAME;
-    if (to === WORLD) {
-      world.show();
+    // The logo leads one step up: from folding to the world, and from the world to the home page.
+    logo.href = `#${to === WORLD || to === HOME ? HOME : WORLD}`;
+    logo.title = to === WORLD || to === HOME ? 'Home page' : 'Your paper world';
+    if (to === WORLD || to === HOME) {
+      world.show(to === HOME ? models.butterfly : undefined);
+      if (to === HOME) story.show();
       fit();
     } else if (to === MODELS) {
       picker.show((id) => saved.has(id), before);
@@ -125,11 +132,23 @@ function start(renderer: WebGLRenderer): void {
     { root: find('world'), list: find('homes'), title: find('title'), more: find('more'), go: find('go'), say: find('say') },
     models, saved, () => still.matches, go, request,
   );
+  const story = new Story(find('story'), () => still.matches, request);
+  find('start').onclick = () => {
+    story.glide(performance.now(), () => find('go').focus({ preventScroll: true }));
+    request();
+  };
   all.onclick = () => go(MODELS);
-  /** Where the address says to be. Anything unknown is the world. */
+  logo.onclick = (e) => {
+    e.preventDefault();
+    const to = logo.hash.slice(1);
+    if (to === HOME) story.rewind();
+    if (to === place) scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' });
+    else go(to);
+  };
+  /** Where the address says to be. Without one, new visitors see the home page, and others go straight to their world. */
   const asks = () => {
     const to = location.hash.slice(1);
-    return to in models || to === MODELS ? to : WORLD;
+    return to in models || [HOME, WORLD, MODELS].includes(to) ? to : saved.any ? WORLD : HOME;
   };
   addEventListener('hashchange', () => {
     if (asks() !== place) show(asks());
@@ -140,7 +159,7 @@ function start(renderer: WebGLRenderer): void {
   function frame(at: number): void {
     waiting = false;
     if (world.open) {
-      world.draw(at, Math.min(100, at - now));
+      look(at, Math.min(100, at - now));
       now = at;
       if (!still.matches) request();
       return;
@@ -162,6 +181,11 @@ function start(renderer: WebGLRenderer): void {
     const camera = view.draw({ step: player.step, t: player.t + peek(table), guide: shown, alive: life }, still.matches ? undefined : passed);
 
     if (player.moving || camera || shown !== wanted || peeking(player) || (life !== undefined && life > 0 && life < view.lively)) request();
+  }
+
+  function look(at: number, passed: number): void {
+    if (place === HOME) story.tick(at, passed);
+    world.draw(at, passed, place === HOME ? story.p : 1);
   }
 
   function request(): void {
@@ -305,7 +329,7 @@ function start(renderer: WebGLRenderer): void {
     if (!canvas.clientWidth) return;
     if (world.open) {
       world.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio, 2));
-      world.draw(performance.now(), 0);
+      look(performance.now(), 0);
       request();
       return;
     }

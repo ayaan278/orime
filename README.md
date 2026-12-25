@@ -2,7 +2,9 @@
 
 Pick up a sheet. Make something.
 
-A calm web app that teaches origami by folding a 3D sheet of paper. It opens on a small paper world where fifteen sheets wait. Pick one, then drag the glowing corner or edge, or press Next. The finished model comes alive and moves into the world, and it is still there when you come back. The full plan is in [docs/plan.md](docs/plan.md).
+A calm web app that teaches origami by folding a 3D sheet of paper. The home page folds a flat sheet into a butterfly as you scroll. The butterfly flies off into a small paper world, where fifteen sheets wait. Pick one, then drag the glowing corner or edge, or press Next. The finished model comes alive and moves into the world, and it is still there when you come back. The full plan is in [docs/plan.md](docs/plan.md).
+
+![The home page on the way down: a flat sheet, half way, the butterfly, and the paper world](docs/pictures/home.png)
 
 ![The paper world with everyone at home](docs/pictures/world.png)
 
@@ -80,6 +82,7 @@ To change it:
   `guide.ts` works out from the fold itself what to hold and where it goes, so an arrow can't disagree with the paper.
 - `src/viewer/` draws the paper and the arrows with Three.js, and turns a drag on the screen into a point in the fold.
 - `src/world/` is the paper world. `homes.ts` says where each model lives, `scenery.ts` folds the mountains, trees and pond, `dweller.ts` moves one model, `world.ts` draws them all, and `screen.ts` adds the words and a button over every home. A new model needs one line in `homes.ts`.
+- `src/world/opening.ts` folds the sheet on the home page and tells the camera where to look, and `story.ts` shows its words and follows the scrolling. Both only need to know how far down the page someone is.
 - `src/saved.ts` remembers what is finished, on this device only.
 - `src/picker.ts` is the list of all the models. It draws each finished model from the same data.
 - `src/player.ts` keeps the place: next, back, replay, and a fold held in the hand.

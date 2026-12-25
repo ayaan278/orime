@@ -2,6 +2,7 @@ import type { WebGLRenderer } from 'three';
 import type { Model } from '../fold/types.ts';
 import type { Saved } from '../saved.ts';
 import type { Dweller } from './dweller.ts';
+import { Opening } from './opening.ts';
 import { prepare, World } from './world.ts';
 
 /** Further than this, in CSS pixels, and a finger is turning the world, not tapping it. */
@@ -28,10 +29,13 @@ export class WorldScreen {
   private readonly fold: (id: string) => void;
   private readonly still: () => boolean;
   private readonly request: () => void;
+  /** The home page's sheet. It is made when it is first needed. */
+  private opening?: Opening;
   private readonly buttons = new Map<Dweller, { button: HTMLButtonElement; at: string }>();
   private chosen?: Dweller;
   /** Someone who was folded a moment ago. */
   private newcomer?: string;
+  private sky = '';
   /** Shown full, to try it out. Nothing is remembered. */
   private full = false;
 
@@ -92,8 +96,13 @@ export class WorldScreen {
     }
   }
 
-  show(): void {
+  /** @param sheet the butterfly to fold on the way down, if this is the home page. */
+  show(sheet?: Model): void {
     this.open = true;
+    if (sheet) {
+      this.opening ??= new Opening(sheet);
+      this.world.host(this.opening);
+    } else this.world.host();
     this.parts.root.hidden = false;
     this.chosen = undefined;
     for (const dweller of this.world.dwellers) this.settle(dweller);
@@ -126,12 +135,15 @@ export class WorldScreen {
   }
 
   resize(width: number, height: number, ratio: number): void {
-    this.world.resize(width, height, ratio, this.parts.say.offsetHeight + 8);
-    document.body.style.setProperty('--horizon', `${Math.round(this.world.horizon)}px`);
+    // A phone's browser may cover the bottom of the picture with its own buttons.
+    this.world.resize(width, height, ratio, this.parts.say.offsetHeight + 8 + Math.max(0, height - innerHeight));
   }
 
-  draw(now: number, passed: number): void {
-    this.world.draw(now / 1000, passed, this.still());
+  /** @param p how far down the home page, from 0 to 1. */
+  draw(now: number, passed: number, p = 1): void {
+    this.world.draw(now / 1000, passed, this.still(), p);
+    const sky = `${Math.round(this.world.horizon)}px`;
+    if (sky !== this.sky) document.body.style.setProperty('--horizon', (this.sky = sky));
     // Keep each button on its model. Those further back lie under those in front.
     for (const [dweller, kept] of this.buttons) {
       const { x, y, r } = this.world.spot(dweller);
@@ -199,8 +211,8 @@ export class WorldScreen {
       title.textContent = `Your ${this.models[this.newcomer].name.toLowerCase()} has moved in`;
       more.textContent = home === ids.length ? 'That was the last one. Everyone is here.' : 'Tap it whenever you like, and it wakes up.';
     } else if (home === 0) {
-      title.textContent = 'Learn origami, one fold at a time';
-      more.textContent = 'Fold a sheet, and it comes alive and moves in here.';
+      title.textContent = 'Your paper world';
+      more.textContent = `${ids.length} sheets are waiting. Fold one, and it comes alive and moves in.`;
       if (!started) go.textContent = `Start with a ${next}`;
     } else {
       title.textContent = 'Your paper world';

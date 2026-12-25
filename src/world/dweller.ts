@@ -119,8 +119,11 @@ export class Dweller {
     return this.waiting ? SHEET * 0.6 : this.home.size * 0.34;
   }
 
-  /** @param tall 0 on a wide screen, 1 on a tall one. */
-  update(now: number, tall: number, still: boolean): void {
+  /**
+   * @param tall 0 on a wide screen, 1 on a tall one.
+   * @param there how far a waiting sheet has come down to its place, from 0 to 1.
+   */
+  update(now: number, tall: number, still: boolean, there = 1): void {
     const { wide, tall: high, size, turn = 0, way } = this.home;
     const ground = new Vector3(mix(wide[0], high[0], tall), mix(wide[1], high[1], tall), 0.006);
     this.post?.position.set(ground.x, ground.y, 0);
@@ -132,9 +135,13 @@ export class Dweller {
       const s = still ? 1 : ((now + this.own) % 7) / 1.6;
       const t = s < 1 ? this.motions[0].closedAt * 0.24 * Math.sin(Math.PI * s) ** 2 : 0;
       this.show(0, t, 0);
-      this.put(ground, turn + 0.3 * Math.sin(this.own * 2), SHEET, this.sheet);
+      const up = 1 - smooth(there);
+      this.group.visible = there > 0;
+      ground.z += 0.9 * up;
+      this.put(ground, turn + 0.3 * Math.sin(this.own * 2) + 1.2 * up, SHEET * smooth(there * 2), this.sheet, 0.35 * up);
       return;
     }
+    this.group.visible = true;
     if (this.state.is === 'folding') {
       const gone = still ? 1 : Math.max(0, (now - this.state.since) / FOLDING);
       if (gone < 1) {
@@ -214,6 +221,18 @@ export class Dweller {
     this.show(last, shape, last + 1, this.motions[last].flap ? swing : undefined);
     this.put(ground, turn, size, this.middle);
     this.group.matrix.multiply(place);
+  }
+
+  /** Grow where it stands, from nothing to its own size. */
+  grow(there: number): void {
+    this.group.visible = there > 0;
+    if (this.post) this.post.visible &&= there > 0;
+    const { x, y, z } = this.centre, s = Math.max(0.001, smooth(there * 1.6));
+    this.group.matrix
+      .premultiply(new Matrix4().makeTranslation(-x, -y, -z))
+      .premultiply(new Matrix4().makeScale(s, s, s))
+      .premultiply(new Matrix4().makeTranslation(x, y, this.home.way?.is === 'air' ? z : z * s));
+    this.group.matrixWorldNeedsUpdate = true;
   }
 
   /** Work out the paper again only when it has changed. Most of the time the whole model just moves. */

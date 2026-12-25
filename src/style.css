@@ -61,6 +61,28 @@ header p { flex: 1; margin: 0; font-size: 15px; color: var(--quiet); }
 #say p { max-width: 36ch; min-height: 2.8em; margin: 6px auto 0; font-size: 16px; color: #3a4d43; text-wrap: balance; }
 #full { position: fixed; left: 16px; top: calc(max(18px, env(safe-area-inset-top) + 6px) + 46px); min-height: 36px; padding: 0 14px; font-size: 13px; z-index: 2; }
 
+/* The home page is long, and scrolling it folds the paper. Everything on it stays in place. */
+.home { display: block; height: auto; overflow: visible; }
+/* The colour of the grass, until the first picture is drawn. */
+.home:not([style*='horizon']) { background: #c5cfb4; }
+.home header { position: fixed; inset: 0 0 auto; z-index: 3; }
+/* The tallest the window gets, so the picture stays put when a phone's address bar goes away. */
+.home #paper { height: 100lvh; pointer-events: none; }
+#story { height: 780vh; }
+.beat { position: fixed; z-index: 1; top: max(84px, 12svh); left: 22px; right: 22px; text-align: center; opacity: 0; pointer-events: none; }
+.beat h2 { margin: 0; font-size: clamp(28px, 8.4vw, 40px); line-height: 1.08; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
+.beat p { max-width: 32ch; margin: 12px auto 0; font-size: 17px; color: #3a4d43; text-wrap: balance; }
+#hello { bottom: calc(100lvh - 100svh + max(20px, env(safe-area-inset-bottom))); display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; opacity: 1; }
+#hello:not([inert]) { pointer-events: auto; }
+#start { margin-top: 18px; min-width: 160px; background: var(--ink); color: var(--paper); }
+#start:hover { background: #30443b; }
+#scroll { align-self: end; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
+#scroll svg { animation: nudge 2.4s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(4px); } }
+.home #world { position: fixed; inset: 0; height: 100dvh; touch-action: pan-y; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+.home.arrived #world { opacity: 1; visibility: visible; }
+.home #homes button { touch-action: pan-y; }
+
 /* All the models, finished, on the same table. */
 #choose {
   grid-row: 2 / -1;
@@ -159,17 +181,30 @@ button[aria-disabled='true'], button[aria-disabled='true']:hover { opacity: 0.38
 
 @media (prefers-reduced-motion: reduce) {
   #models canvas { transition: none; }
-  .world #paper { animation: none; }
+  .world #paper, #scroll svg { animation: none; }
 }
 
 @media (min-width: 700px) {
   header { padding: 26px 34px 0; }
   #choose { padding-top: 5vh; }
+  .beat h2 { font-size: 46px; }
+  .beat p { font-size: 19px; }
+  #scroll { font-size: 16px; }
   #say h2 { font-size: 30px; }
   #say p { max-width: 60ch; min-height: 0; font-size: 17px; }
   #choose h2 { margin-bottom: 26px; font-size: 30px; }
   #words { max-width: 44ch; min-height: 86px; }
   #caption { font-size: 23px; }
+}
+
+/* Where there is room, the words stand beside the paper. */
+@media (min-aspect-ratio: 11 / 10) {
+  .beat { top: 52%; left: max(34px, 6vw); right: auto; width: 34vw; transform: translateY(-50%); text-align: left; }
+  .beat h2 { font-size: clamp(26px, 4.3vw, 66px); line-height: 1.04; }
+  #hello { bottom: auto; justify-items: start; }
+  .beat p { margin-left: 0; font-size: clamp(15px, 1.45vw, 21px); }
+  #scroll { justify-content: start; font-size: clamp(14px, 1.2vw, 17px); }
+  #start { margin-top: 22px; }
 }
 
 /* A phone on its side: words and buttons move beside the paper. */

@@ -1,6 +1,6 @@
 # Orime: build plan
 
-Version 8, 24 December 2026. There are now fifteen models, one more that is hidden, and a paper world where the finished ones live. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
+Version 9, 25 December 2026. There are now fifteen models, one more that is hidden, a home page that folds itself, and a paper world where the finished ones live. Every step has arrows and drag, and every finished model comes alive. [What changed and why](#what-changed-from-version-1) is at the end.
 
 ## Identity
 
@@ -158,9 +158,9 @@ There is no traditional dragon. The well-known simple one, also from the bird ba
 
 ## Milestone 7: the paper world
 
-On 24 December Ayaan put the iPhone install on hold to work on the website first, and asked for something about origami with more fun in it. This is the first of three ideas he said yes to. The other two come after it: a home page where one sheet folds itself as you scroll, and choosing your own paper.
+On 24 December Ayaan put the iPhone install on hold to work on the website first, and asked for something about origami with more fun in it. This is the first of three ideas he said yes to. The other two are a home page where one sheet folds itself as you scroll, which is milestone 8, and choosing your own paper, which is still to come.
 
-The site now opens on a small world made of paper. Fifteen flat sheets wait in it, and a corner of each lifts now and then. Tapping a sheet says what it is, and a second tap or the button starts folding it. When it is finished, "Take it home" brings it into the world, where it floats down to its place. It is still there on the next visit. Tapping it wakes it.
+It is a small world made of paper. Fifteen flat sheets wait in it, and a corner of each lifts now and then. Tapping a sheet says what it is, and a second tap or the button starts folding it. When it is finished, "Take it home" brings it into the world, where it floats down to its place. It is still there on the next visit. Tapping it wakes it.
 
 | Where | Who | What they do |
 |---|---|---|
@@ -204,6 +204,20 @@ Worth measuring once there is something to measure with: how many visitors start
 - Offset layers slightly to prevent flicker. The gap is 0.0004 of the sheet's width, with a small round bend bridging each fold.
 - Paper must never stretch. Tests check this, along with tears, parts passing through each other, and layer order.
 
+## Milestone 8: the home page
+
+Ayaan asked for it on 25 December. One flat sheet lies on the grass. Scrolling folds it through all 18 steps of the butterfly. Then it wakes up and flies off over the pond, the camera backs away after it, and the page ends as the paper world, with every sheet ready to pick. Scrolling back up unfolds it again. It is one picture from start to end, with no cut.
+
+Decisions:
+
+- New visitors see the home page. Anyone who has folded here before goes straight to their own world. The logo leads one step up, from folding to the world and from the world to the home page, so it is always near.
+- The world at the end is the real one. Its sheets and button work there, and nothing changes when someone picks one.
+- "Start folding" plays the whole way down in about five seconds, for people who don't want to scroll.
+- The butterfly flies away, and its own sheet still waits in the world. Nobody is given a model that they haven't folded.
+- It uses the same step data as the lesson. Creases go by quickly and the big fold gets the most room.
+- With reduced motion, the paper goes from one still to the next, and nothing glides.
+- `tests/opening.test.ts` checks four screen sizes: the paper stays on the screen and clear of the words, nothing jumps, and the way up shows the same as the way down.
+
 ## Done when
 
 - All steps work by drag and by button, forward and back
@@ -227,9 +241,10 @@ Search and collections, user designs, 3D editor, accounts, payments, app stores
 9. ~~Add a turtle and a rabbit~~ Done, on screen only.
 10. ~~Add a lily and a dragon~~ Done, on screen only.
 11. ~~Build the paper world~~ Done. How smooth it is on a phone is still to be seen.
-12. A home page that folds itself, and choosing your own paper.
-13. Put the site online, at its own address.
-14. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet. On hold while the website comes first.
+12. ~~Build a home page that folds itself~~ Done. Not yet seen on a phone.
+13. Choose your own paper.
+14. Put the site online, at its own address.
+15. Put it on an iPhone as an app, with Capacitor. The project is ready and has not been built on a Mac yet. On hold while the website comes first.
 
 ## What changed from version 1
 
