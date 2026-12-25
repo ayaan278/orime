@@ -27,6 +27,8 @@ const REACH = 44;
 const SNAP = 0.14;
 /** Grips closer than this, in pixels, are taken together. */
 const TOGETHER = 16;
+/** Up to this share of the fold, the paper has only been lifted, not folded. */
+const LIFTED = 0.2;
 
 /** How far down the camera comes for each finished model. A boat shows its side, a frog its back. */
 const LOW: Record<Model['ending'], number> = { fly: 0, float: 1, hop: 0.35, flap: 0.8, waddle: 0.8, glide: 0.9, soar: 0.45, wag: 1, spin: 0, sail: 0.4, snap: 0.6, bounce: 0.6, crawl: 0.55, bloom: 0.6, swoop: 0.7 };
@@ -136,7 +138,10 @@ export class View {
     const close = Math.hypot(near.x, near.y) <= REACH;
     if (!close && !outlines.some((o, i) => moves[i] && this.covers(o, places[i], x, y))) return undefined;
     // Start from where the paper is now, so it doesn't jump when it is caught in mid-air.
-    return [near, ...others.filter((g) => Math.hypot(g.x - near.x, g.y - near.y) < TOGETHER)].map(({ grip }) => {
+    // Two that lie together are still one to the finger while the paper only lifts a little to show what moves.
+    const lies = (grip: number) => this.way(step, grip).from;
+    const beside = (grip: number) => t < closedAt * LIFTED && Math.hypot(lies(grip).x - lies(near.grip).x, lies(grip).y - lies(near.grip).y) < TOGETHER;
+    return [near, ...others.filter((g) => Math.hypot(g.x - near.x, g.y - near.y) < TOGETHER || beside(g.grip))].map(({ grip }) => {
       const { from, to } = this.way(step, grip);
       const { share } = grips[grip];
       const done = at(share, (t / closedAt) * (share.length - 1));

@@ -264,7 +264,8 @@ function start(renderer: WebGLRenderer): void {
         return;
       }
     } else if (player.screen > 0) {
-      const taken = view.grab(x, y, player.step, player.t + peek(table));
+      // While the paper lifts to show what moves, it can also be taken where it lies.
+      const taken = view.grab(x, y, player.step, player.t + peek(table)) ?? view.grab(x, y, player.step, player.t);
       if (taken && player.grab()) {
         hold = taken;
         canvas.classList.add('holding');
