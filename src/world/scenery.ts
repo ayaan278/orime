@@ -1,5 +1,6 @@
 import {
-  BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Shape, ShapeGeometry,
+  BufferGeometry, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Shape, ShapeGeometry,
+  Vector3,
 } from 'three';
 
 const TAU = 2 * Math.PI;
@@ -50,19 +51,28 @@ function pine(x: number, y: number, high: number, color: string): Mesh[] {
   return [folded(cones, color), folded([[x - 0.014, y, 0], [x + 0.014, y, 0], [x, y, high * 0.3]], '#a9835f')];
 }
 
-/** A pleated rosette. */
-function sun(x: number, y: number, z: number, r: number): Mesh {
-  const corners: Spot[] = [], pleats = 48;
-  const rim = (i: number): Spot => {
-    const a = (i / pleats) * TAU;
-    return [x + r * Math.cos(a), y + (i % 2 ? 0.035 : -0.035) * r, z + r * Math.sin(a)];
-  };
-  for (let i = 0; i < pleats; i++) corners.push([x, y, z], rim(i), rim(i + 1));
-  const mesh = folded(corners, '#f4bd68');
-  mesh.castShadow = false;
-  // Too far away for the haze to tell it from the sky.
-  (mesh.material as MeshStandardMaterial).fog = false;
-  return mesh;
+/** Flat triangles that glow by themselves: neither light nor haze changes them. Each comes with its own colour. */
+function bright(sides: [Spot, Spot, Spot, string][]): Mesh {
+  const geometry = new BufferGeometry(), color = new Color();
+  geometry.setAttribute('position', new Float32BufferAttribute(sides.flatMap(([a, b, c]) => [a, b, c].flat()), 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(sides.flatMap(([, , , side]) => Array(3).fill(color.set(side).toArray()).flat()), 3));
+  return new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false }));
+}
+
+/** How far the sun's rays reach. Its round part has a radius of 1. */
+export const RAYS = 1.42;
+
+/** A pleated rosette with a small button, and a ring of folded rays behind it. It faces the front. */
+function sun(): Group {
+  const at = (r: number, a: number, y: number): Spot => [r * Math.cos(a * TAU), y, r * Math.sin(a * TAU)];
+  const rays: [Spot, Spot, Spot, string][] = [], pleats: typeof rays = [], button: typeof rays = [];
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16, tip = at(i % 2 ? 1.27 : RAYS, a, 0.1), foot = at(0.9, a, 0.1);
+    rays.push([at(0.97, a - 0.027, 0.1), foot, tip, '#fac062'], [foot, at(0.97, a + 0.027, 0.1), tip, '#f3a94c']);
+  }
+  for (let i = 0; i < 40; i++) pleats.push([[0, 0.05, 0], at(1, i / 40, 0.05), at(1, (i + 1) / 40, 0.05), i % 2 ? '#ffd98a' : '#fbca6e']);
+  for (let i = 0; i < 24; i++) button.push([[0, 0, 0], at(0.27, i / 24, 0), at(0.27, (i + 1) / 24, 0), '#ffe3a3']);
+  return new Group().add(bright(rays), bright(pleats), bright(button));
 }
 
 export function stick(high: number): Mesh {
@@ -77,11 +87,18 @@ const CLOUD: [number, number][] = [
 /** Where the ground ends, far away in the haze. */
 export const EDGE = 34;
 
+/** Mountains are lower on a wide screen, where there is less sky. */
+const LOW = 0.8;
+
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export interface Scenery {
   group: Group;
   clouds: Mesh[];
+  /** The sun. The world puts it where the sky is clear. */
+  sun: Group;
+  /** The tip of the mountain that it stands over. */
+  peak: Vector3;
   /** The pond: its middle, and half its width and depth. */
   pond: { x: number; y: number; wide: number; deep: number };
 }
@@ -124,14 +141,16 @@ export function scenery(tall: number): Scenery {
     [-3.6, 8.2, 4.6, 1.5, '#cddad3', 0.06], [0.3, 9, 5.4, 1.85, '#d3dfd9', -0.08], [4.2, 8.4, 4.8, 1.55, '#cad8d0', 0.1],
     [-1.9, 6, 3.2, 0.95, '#b3cab9', 0.12], [2.4, 5.8, 3.6, 1.05, '#bacfbf', -0.1], [5.9, 6.1, 3.2, 0.95, '#b0c8b6', 0.05], [-5.6, 6.2, 3.6, 1.05, '#b7ccbb', -0.06],
   ];
-  for (const [mx, my, wide, high, color, lean] of mountains) group.add(...mountain(mx * mix(1, 0.72, tall), my * far, wide, high * mix(1, 1.2, tall), color, lean));
+  for (const [mx, my, wide, high, color, lean] of mountains) group.add(...mountain(mx * mix(1, 0.72, tall), my * far, wide, high * mix(LOW, 1.2, tall), color, lean));
   const pines: [number, number, number, string][] = [
     [-2.85, 1.7, 0.86, '#77a27f'], [-2.3, 2.25, 0.66, '#8ab18c'], [-3.35, 1.15, 0.62, '#83aa88'], [-1.6, 2.75, 0.54, '#96ba96'],
     [2.9, 1.9, 0.9, '#77a27f'], [3.4, 1.3, 0.68, '#8ab18c'], [2.25, 2.5, 0.6, '#96ba96'], [1.5, 2.95, 0.46, '#a0c19e'],
     [-3.3, -0.35, 0.56, '#8ab18c'], [3.2, -0.1, 0.54, '#83aa88'],
   ];
   for (const [px, py, high, color] of pines) group.add(...pine(px * near, py * mix(1, 1.25, tall), high * mix(1, 0.85, tall), color));
-  group.add(sun(mix(-2.5, 1.35, tall), 12.5 * far, mix(1.72, 2.0, tall), 0.62));
+  const [mx, my, wide, high, , lean] = mountains[4];
+  const light = sun(), peak = new Vector3(mx * mix(1, 0.72, tall) + lean * wide, my * far, high * mix(LOW, 1.2, tall));
+  group.add(light);
 
   // Grass and reeds stand in small bunches of folded blades.
   let seed = 3;
@@ -149,16 +168,16 @@ export function scenery(tall: number): Scenery {
 
   const outline = new Shape();
   CLOUD.forEach(([cx, cy], i) => (i ? outline.lineTo(cx, cy) : outline.moveTo(cx, cy)));
-  const clouds = ([[-3.6, 0, 7.2, 1.75, 0.4], [1.3, -1.7, 7.6, 1.95, 0.52], [4.4, 1.9, 7, 1.7, 0.36]] as const).map(([cx, narrow, cy, cz, size]) => {
+  const clouds = ([[-3.7, 0.1, 7.2, 1.62, 2.28, 0.4], [-1.35, -1.55, 7.6, 1.5, 2.5, 0.46], [3.6, 0.6, 7, 1.5, 1.5, 0.36]] as const).map(([cx, narrow, cy, cz, high, size]) => {
     const cloud = new Mesh(new ShapeGeometry(outline), paper('#fffdf8'));
     const white = cloud.material as MeshStandardMaterial;
     white.emissive.set('#5a574e');
     white.fog = false;
     cloud.rotation.x = Math.PI / 2;
     cloud.scale.setScalar(size);
-    cloud.position.set(mix(cx, narrow, tall), cy * far, cz * mix(1, 1.32, tall));
+    cloud.position.set(mix(cx, narrow, tall), cy * far, mix(cz, high, tall));
     return cloud;
   });
   group.add(...clouds);
-  return { group, clouds, pond };
+  return { group, clouds, sun: light, peak, pond };
 }

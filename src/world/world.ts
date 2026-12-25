@@ -6,7 +6,7 @@ import type { Model } from '../fold/types.ts';
 import { Dweller } from './dweller.ts';
 import { HOMES } from './homes.ts';
 import type { Opening, Shot } from './opening.ts';
-import { EDGE, scenery, type Scenery } from './scenery.ts';
+import { EDGE, RAYS, scenery, type Scenery } from './scenery.ts';
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Half of the world that must fit across and down the screen, on a wide screen and on a tall one. */
@@ -17,6 +17,8 @@ const FRONT = [-1.36, -2.02];
 const TURN = 0.42;
 /** Where the middle of the paper is on the home page, as a share of the screen, and the share of it that is free for it. */
 const CLOSE = { wide: { x: 0.68, y: 0.54, across: 0.56, down: 0.8 }, tall: { x: 0.485, y: 0.66, across: 0.91, down: 0.58 } };
+/** How far back the sun is, for every step back to the mountain it stands over: just behind the last ones, or the ground would hide it. */
+const SUN = 1.85;
 /** The part of the world that light and shadow are worked out for: around the paper, and around everything. */
 const LIT = { near: 0.95, far: [3.6, 3.2] };
 /** Slower than this, in milliseconds for one drawing, and it draws fewer pixels. A phone saving power draws every 33. */
@@ -109,6 +111,23 @@ export class World {
     const front = new Vector3(0, mix(FRONT[0], FRONT[1], tall), 0).project(this.camera);
     this.lift = ((1 - front.y) / 2) * height - (height - under);
     this.frame();
+    this.rise(half);
+  }
+
+  /** Put the sun in the clear sky between two mountains: never cut by the top of the screen. A phone on its side has hardly any sky, so there it hides. */
+  private rise(half: number): void {
+    const { sun, peak } = this.land!, { camera, width, height } = this;
+    const tip = peak.clone().project(camera);
+    const sky = ((1 - tip.y) / 2) * height, big = 4 + 0.043 * Math.min(width, height);
+    const r = Math.min(big, Math.max(big * 0.55, (sky - 20) / 2 / RAYS));
+    const y = Math.max(r * RAYS + 10, sky * 0.48);
+    // Behind the mountains, along the line of sight.
+    const { position } = camera;
+    sun.position.set(tip.x, 1 - (2 * y) / height, 0.5).unproject(camera).sub(position);
+    sun.position.multiplyScalar((SUN * peak.y - position.y) / sun.position.y);
+    const deep = sun.position.dot(camera.getWorldDirection(new Vector3()));
+    sun.position.add(position);
+    sun.scale.setScalar((r * 2 * half * deep) / height);
   }
 
   /** Bring in the home page's sheet, or put it away. */
@@ -140,7 +159,8 @@ export class World {
       dweller.update(now, this.tall, still, t);
       if (t < 1 && !dweller.waiting) dweller.grow(t);
     }
-    const { clouds, pond } = this.land;
+    const { clouds, pond, sun } = this.land;
+    if (!still) sun.children[0].rotation.y = now * 0.03;
     clouds.forEach((cloud, i) => (cloud.position.x += still ? 0 : 0.00002 * passed * Math.cos(now * 0.05 + i * 2)));
     this.rings.forEach((ring, i) => {
       const age = (now / 8 + i / 3) % 1;
